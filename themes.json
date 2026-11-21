@@ -1,0 +1,8 @@
+[
+  { "id": "ember", "name": "Ember", "desc": "Warm dark, orange accent" },
+  { "id": "glacier", "name": "Glacier", "desc": "Deep navy, ice blue" },
+  { "id": "synthwave", "name": "Synthwave", "desc": "Neon pink and cyan glow" },
+  { "id": "terminal", "name": "Terminal", "desc": "Green phosphor CRT" },
+  { "id": "oled", "name": "OLED", "desc": "Pure black, high contrast" },
+  { "id": "paper", "name": "Paper", "desc": "Light, warm and calm" }
+]

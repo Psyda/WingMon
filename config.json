@@ -1,0 +1,10 @@
+{
+  "display": {
+    "width": 960,
+    "height": 640,
+    "label": "HDMI"
+  },
+  "logicalWidth": 480,
+  "alwaysOnTop": false,
+  "weekStartsOn": 0
+}

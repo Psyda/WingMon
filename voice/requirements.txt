@@ -1,0 +1,8 @@
+# Voice listener dependencies. Install into the project venv:
+#   python -m venv .venv
+#   .venv\Scripts\python -m pip install -r voice\requirements.txt
+faster-whisper==1.2.1
+sounddevice==0.5.6
+# Pinned: ctranslate2 4.9.0 crashes with an access violation when loading any
+# Whisper model on this machine (Ryzen 9950X, Windows 11); 4.6.0 works.
+ctranslate2==4.6.0

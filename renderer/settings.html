@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en" data-theme="ember">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>WingMon Settings</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<h1>WingMon</h1>
+<div id="setup-head" hidden>
+  <div class="setup-count" id="setup-count"></div>
+  <div class="setup-title" id="setup-title"></div>
+  <p class="hint" id="setup-text"></p>
+</div>
+
+<section data-setup="theme">
+  <h2>Theme</h2>
+  <div id="themes"></div>
+</section>
+
+<section>
+  <h2>Show on the display</h2>
+  <div class="row">
+    <button class="btn" id="nav-prev" title="Previous page">&lsaquo;</button>
+    <div class="btn-group" id="pages"></div>
+    <button class="btn" id="nav-next" title="Next page">&rsaquo;</button>
+  </div>
+  <div class="field">
+    <label for="auto-rotate">Auto-rotate pages</label>
+    <select id="auto-rotate">
+      <option value="0">Off</option>
+      <option value="10">Every 10 seconds</option>
+      <option value="20">Every 20 seconds</option>
+      <option value="30">Every 30 seconds</option>
+      <option value="60">Every minute</option>
+      <option value="300">Every 5 minutes</option>
+    </select>
+  </div>
+  <div class="field"><label for="showMedia">Show what's playing (Spotify, YouTube in a browser)</label><input type="checkbox" class="switch" id="showMedia"></div>
+  <div class="field">
+    <label for="brightness">Brightness</label>
+    <select id="brightness">
+      <option value="100">100%</option>
+      <option value="75">75%</option>
+      <option value="50">50%</option>
+      <option value="25">25%</option>
+      <option value="10">10%</option>
+    </select>
+  </div>
+</section>
+
+<section>
+  <h2>Quick add to-do</h2>
+  <form class="row" id="quick-form">
+    <input id="quick-input" placeholder="Type a task and press Enter" autocomplete="off">
+    <button class="btn primary" type="submit">Add</button>
+  </form>
+</section>
+
+<section>
+  <h2>Screensaver</h2>
+  <div class="field">
+    <label for="saver-mode">When the PC is left idle, show</label>
+    <span class="right">
+      <button class="btn small" type="button" id="saver-preview">Preview on the display</button>
+      <select id="saver-mode">
+        <option value="off">Nothing (keep the dashboard)</option>
+        <option value="claude">Claude wandering about</option>
+        <option value="clock">Bouncing clock</option>
+        <option value="stars">Starfield</option>
+        <option value="snake">Snake that plays itself</option>
+        <option value="life">Game of Life</option>
+        <option value="random">Surprise me each time</option>
+      </select>
+    </span>
+  </div>
+  <div class="field">
+    <label for="saver-minutes">Start after</label>
+    <select id="saver-minutes">
+      <option value="2">2 minutes</option>
+      <option value="5">5 minutes</option>
+      <option value="10">10 minutes</option>
+      <option value="20">20 minutes</option>
+      <option value="60">1 hour</option>
+    </select>
+  </div>
+</section>
+
+<section data-setup="calendar">
+  <h2>Calendar</h2>
+  <p class="hint" id="cal-hint"></p>
+  <div id="cal-connected" hidden>
+    <div class="account">
+      <div class="who"><b id="cal-who"></b><span id="cal-where"></span></div>
+      <span class="state" id="cal-state"></span>
+      <button class="btn small" type="button" id="cal-sync">Sync now</button>
+      <button class="btn small" type="button" id="cal-disconnect">Disconnect</button>
+    </div>
+    <div id="cal-notes"></div>
+    <div id="cal-list"></div>
+    <div class="field">
+      <label for="cal-write">New events go to</label>
+      <select id="cal-write"></select>
+    </div>
+  </div>
+  <form id="cal-form" autocomplete="off" hidden>
+    <div class="grid2">
+      <label>Online calendar
+        <select id="cal-provider"></select>
+      </label>
+      <label>Sign in with
+        <select id="cal-source"></select>
+      </label>
+      <label id="cal-server-row" hidden>Server address
+        <input id="cal-server" placeholder="https://" spellcheck="false">
+      </label>
+      <label class="cal-own" hidden>Email address
+        <input id="cal-user" type="email" placeholder="you@example.com" spellcheck="false">
+      </label>
+      <label class="cal-own" hidden>App password
+        <input id="cal-password" type="password" placeholder="App-specific password">
+      </label>
+      <label>Calendar address or ID (only if it is not found automatically)
+        <input id="cal-address" placeholder="Leave empty" spellcheck="false">
+      </label>
+    </div>
+    <div class="help" id="cal-help"></div>
+    <div class="row">
+      <button class="btn primary" type="submit" id="cal-connect">Connect calendar</button>
+      <span id="cal-result"></span>
+    </div>
+  </form>
+  <h3>Events</h3>
+  <form class="row" id="event-form" autocomplete="off">
+    <input id="event-title" placeholder="Event title">
+    <input id="event-date" type="date">
+    <input id="event-start" type="time" title="Start (leave empty for all-day)">
+    <input id="event-end" type="time" title="End (optional)">
+    <button class="btn primary" type="submit" id="event-save">Add</button>
+    <button class="btn" type="button" id="event-cancel" hidden>Cancel</button>
+  </form>
+  <div id="event-list"></div>
+  <button class="btn small" type="button" id="event-more" hidden>Show more</button>
+  <div class="row" id="event-tools">
+    <label class="check"><input type="checkbox" id="event-past"> Show past events</label>
+    <button class="btn small" type="button" id="event-clear">Delete all events…</button>
+  </div>
+</section>
+
+<section data-setup="mail">
+  <h2>Email</h2>
+  <p class="hint">Shows unread mail on the display. Read-only: nothing is marked as read, moved or deleted.</p>
+  <div id="mail-accounts"></div>
+  <form id="mail-form" autocomplete="off">
+    <div class="grid2">
+      <label>Provider
+        <select id="mail-provider"></select>
+      </label>
+      <label>Name on the display
+        <input id="mail-label" placeholder="e.g. Work">
+      </label>
+      <label>Email address
+        <input id="mail-user" type="email" placeholder="you@example.com" spellcheck="false">
+      </label>
+      <label>App password
+        <input id="mail-password" type="password" placeholder="App-specific password">
+      </label>
+      <label>IMAP server
+        <input id="mail-host" spellcheck="false">
+      </label>
+      <label>Port
+        <input id="mail-port" type="number" value="993">
+      </label>
+    </div>
+    <div class="help" id="mail-help"></div>
+    <div class="row">
+      <button class="btn" type="button" id="mail-test">Test connection</button>
+      <button class="btn primary" type="submit" id="mail-save">Add account</button>
+      <button class="btn" type="button" id="mail-cancel" hidden>Cancel</button>
+      <span id="mail-result"></span>
+    </div>
+  </form>
+  <div class="field">
+    <label for="mailInterval">Check for new mail</label>
+    <select id="mailInterval">
+      <option value="1">Every minute</option>
+      <option value="2">Every 2 minutes</option>
+      <option value="5">Every 5 minutes</option>
+      <option value="15">Every 15 minutes</option>
+    </select>
+  </div>
+</section>
+
+<section>
+  <h2>Voice</h2>
+  <p class="hint">Say the wake word, then what you want: "<span id="voice-example">hey</span>, add to my calendar that I have a dentist appointment on the 22nd at 11:30". Stutters and restarts are fine. Speech is recognised on this PC; audio is never saved.</p>
+  <div class="field"><label for="voice-enabled">Listen for voice commands <span class="status" id="voice-status"></span></label><input type="checkbox" class="switch" id="voice-enabled"></div>
+  <div class="field">
+    <label for="voice-wake">Wake word</label>
+    <input id="voice-wake" spellcheck="false">
+  </div>
+  <div class="field">
+    <label for="voice-cancel">Cancel phrase</label>
+    <input id="voice-cancel" spellcheck="false">
+  </div>
+  <div class="field">
+    <label for="voice-device">Microphone</label>
+    <select id="voice-device"></select>
+  </div>
+  <div class="field">
+    <label>Input level <span class="status off" id="voice-level-note">speak to check the bar moves past the line</span></label>
+    <div class="meter-bar"><div id="voice-level"></div><i id="voice-level-mark"></i></div>
+  </div>
+  <div class="field">
+    <label for="voice-subtitles">Subtitles on the display</label>
+    <select id="voice-subtitles">
+      <option value="commands">After the wake word</option>
+      <option value="always">Everything it hears</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="voice-sounds">Sound effects</label>
+    <span class="right">
+      <button class="btn small" type="button" id="voice-test-wake">Play "heard you"</button>
+      <button class="btn small" type="button" id="voice-test-accept">Play "got it"</button>
+      <button class="btn small" type="button" id="voice-test-cancel">Play "cancelled"</button>
+      <select id="voice-volume">
+        <option value="0.2">Quiet</option>
+        <option value="0.5">Normal</option>
+        <option value="1">Loud</option>
+      </select>
+      <input type="checkbox" class="switch" id="voice-sounds">
+    </span>
+  </div>
+  <div class="field">
+    <label for="voice-provider">Understanding</label>
+    <select id="voice-provider">
+      <option value="ollama">Ollama (on this PC, private)</option>
+      <option value="openrouter">OpenRouter (cloud)</option>
+    </select>
+  </div>
+  <div class="field" id="voice-ollama-row">
+    <label for="voice-ollama-model">Ollama model</label>
+    <input id="voice-ollama-model" spellcheck="false">
+  </div>
+  <div id="voice-openrouter-rows" hidden>
+    <div class="field">
+      <label for="voice-openrouter-model">OpenRouter model</label>
+      <input id="voice-openrouter-model" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="voice-key">OpenRouter API key <span class="status" id="voice-key-status"></span></label>
+      <span class="right"><input id="voice-key" type="password" placeholder="Paste key, then Save"><button class="btn small" id="voice-key-save">Save</button></span>
+    </div>
+    <p class="hint">With OpenRouter, the text of each command (not audio) is sent to the cloud to be understood.</p>
+  </div>
+  <form class="row" id="voice-test-form">
+    <input id="voice-test" placeholder="Try a command by typing it, e.g. remind me to water the plants" autocomplete="off">
+    <button class="btn" type="submit">Try it</button>
+  </form>
+  <div id="voice-log"></div>
+</section>
+
+<section>
+  <h2>Clock and calendar</h2>
+  <div class="field"><label for="clock24h">24-hour clock</label><input type="checkbox" class="switch" id="clock24h"></div>
+  <div class="field"><label for="showSeconds">Show seconds</label><input type="checkbox" class="switch" id="showSeconds"></div>
+  <div class="field">
+    <label for="weekStartsOn">Week starts on</label>
+    <select id="weekStartsOn">
+      <option value="0">Sunday</option>
+      <option value="1">Monday</option>
+    </select>
+  </div>
+  <div class="field"><label for="alwaysOnTop">Keep display window on top</label><input type="checkbox" class="switch" id="alwaysOnTop"></div>
+  <div class="field"><label for="startup">Start with Windows</label><input type="checkbox" class="switch" id="startup"></div>
+</section>
+
+<section data-setup="clock2">
+  <h2>Second clock</h2>
+  <p class="hint">A smaller clock under the main one, for another time zone. It shows on the watch too.</p>
+  <div class="clock2-preview" id="clock2-preview">
+    <div class="p-main" id="clock2-preview-main"></div>
+    <div class="p-second" id="clock2-preview-second">
+      <svg class="heart" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.5A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.5C21.5 12 19 15.5 12 21z"/></svg>
+      <span id="clock2-preview-time"></span>
+      <span class="where" id="clock2-preview-label"></span>
+    </div>
+  </div>
+  <div class="field"><label for="clock2-enabled">Show a second clock</label><input type="checkbox" class="switch" id="clock2-enabled"></div>
+  <div id="clock2-options" hidden>
+    <div class="field"><label for="clock2-zone">Its time zone</label><select id="clock2-zone"></select></div>
+    <div class="field"><label for="clock2-label">Name shown next to it</label><input type="text" id="clock2-label" maxlength="14" placeholder="City"></div>
+    <div class="field"><label for="clock2-romance">Romance mode: a beating heart beside it</label><input type="checkbox" class="switch" id="clock2-romance"></div>
+    <div class="field">
+      <label for="clock2-color">Its own color <span class="status" id="clock2-color-status"></span></label>
+      <span class="right"><input type="color" id="clock2-color"><button class="btn small" type="button" id="clock2-color-reset">Same as main clock</button></span>
+    </div>
+  </div>
+</section>
+
+<section data-setup="watch">
+  <h2>Watch</h2>
+  <p class="hint" id="watch-hint"></p>
+  <div id="watch-on" hidden>
+    <div class="field"><label for="watch-away">Use away from home <span class="status" id="watch-seen"></span></label><input type="checkbox" class="switch" id="watch-away"></div>
+    <div class="field" id="watch-port-row" hidden>
+      <span id="watch-port"></span>
+      <span class="right"><button class="btn small" type="button" id="watch-check">Check again</button></span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Global hotkeys</h2>
+  <p class="hint">Click a shortcut, then press the new key combination. Press Backspace to turn one off.</p>
+  <div id="hotkeys"></div>
+</section>
+
+<div id="setup-nav" hidden>
+  <button class="btn" type="button" id="setup-back">Back</button>
+  <span class="grow"></span>
+  <button class="btn" type="button" id="setup-skip">Skip</button>
+  <button class="btn primary" type="button" id="setup-next">Next</button>
+</div>
+
+<script src="settings.js"></script>
+</body>
+</html>

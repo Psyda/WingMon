@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="ember">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>WingMon quick panel</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="quickadd.css">
+</head>
+<body>
+<div id="panel">
+  <div class="row" id="pages"></div>
+
+  <form id="form">
+    <span class="mark">+</span>
+    <input id="input" placeholder="Add a to-do, then press Enter" autocomplete="off" autofocus>
+    <span class="hint">Esc to close</span>
+  </form>
+
+  <div class="row" id="themes"></div>
+
+  <div class="row" id="tweaks">
+    <div class="group" title="Brightness">
+      <button data-action="dimmer" title="Dimmer (Ctrl+-)">&minus;</button>
+      <span id="brightness"></span>
+      <button data-action="brighter" title="Brighter (Ctrl+=)">+</button>
+    </div>
+    <button class="pill" id="blank" data-action="blank"><span>Blank</span><kbd>B</kbd></button>
+    <button class="pill" id="rotate" data-action="rotate"><span></span><kbd>R</kbd></button>
+    <button class="pill" id="clock24h" data-action="toggle" data-arg="clock24h"><span>24h</span><kbd>H</kbd></button>
+    <button class="pill" id="showSeconds" data-action="toggle" data-arg="showSeconds"><span>Seconds</span><kbd>S</kbd></button>
+    <button class="pill" data-action="schedMode"><span>Week/Month</span><kbd>M</kbd></button>
+    <button class="pill" data-action="settings" data-close><span>Settings</span><kbd>,</kbd></button>
+  </div>
+  <div class="foot">Hold <kbd>Ctrl</kbd> with the key shown &middot; <kbd>Ctrl</kbd>+<kbd>1</kbd>&ndash;<kbd>5</kbd> pages &middot; <kbd>Ctrl</kbd>+<kbd>T</kbd> next theme</div>
+</div>
+<script src="quickadd.js"></script>
+</body>
+</html>

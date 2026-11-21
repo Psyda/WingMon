@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en" data-theme="ember">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>WingMon</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="rail">
+  <button data-page="home" title="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></button>
+  <button data-page="todo" title="To-do"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-4M4 13l2 2 3-4M4 20l2 2 3-4M13 6h8M13 13h8M13 20h8"/></svg></button>
+  <button data-page="schedule" title="Schedule"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></button>
+  <button data-page="claude" title="Claude"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg></button>
+  <button data-page="system" title="System"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></button>
+  <button data-page="mail" title="Mail"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><span class="badge-count" id="rail-mail" hidden></span></button>
+  <div id="rail-voice" class="off" title="Voice"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+</nav>
+
+<canvas id="saver" hidden></canvas>
+<div id="voice-glow"></div>
+<div id="voice-toast" hidden>
+  <svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+  <div class="vt-text">
+    <div class="vt-main ellipsis" id="vt-main"></div>
+    <div class="vt-sub ellipsis" id="vt-sub"></div>
+  </div>
+</div>
+
+<main>
+  <section class="page" id="home">
+    <div class="card clock">
+      <div class="clocks">
+        <div class="time"><span id="clock-time"></span><span id="clock-sec"></span></div>
+        <div class="time2" id="home-clock2" hidden>
+          <svg class="heart" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.5A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.5C21.5 12 19 15.5 12 21z"/></svg>
+          <span id="home-clock2-time"></span>
+          <span class="where" id="home-clock2-label"></span>
+        </div>
+      </div>
+      <div class="stats tap" id="home-stats" data-go="system"></div>
+      <div class="date">
+        <div id="clock-dow"></div>
+        <div id="clock-date"></div>
+      </div>
+    </div>
+    <div class="card tap" data-go="schedule">
+      <div class="label">Next up</div>
+      <div id="home-next"></div>
+    </div>
+    <div class="card tap" data-go="todo">
+      <div class="label">To-do <span id="home-todo-count"></span></div>
+      <div id="home-todos"></div>
+    </div>
+    <div class="media-row" id="home-media" hidden>
+      <div class="card steam media">
+        <button class="mp" title="Play / pause"><svg viewBox="0 0 24 24"><path d=""/></svg></button>
+        <span class="name ellipsis"></span>
+        <span class="artist ellipsis"></span>
+        <span class="mtime"></span>
+        <div class="mbar"><div></div></div>
+        <div class="mmove" hidden><span class="q ellipsis"></span><button class="yes">Yes</button><button class="no">No</button></div>
+      </div>
+      <div class="card steam media" hidden>
+        <button class="mp" title="Play / pause"><svg viewBox="0 0 24 24"><path d=""/></svg></button>
+        <span class="name ellipsis"></span>
+        <span class="artist ellipsis"></span>
+        <span class="mtime"></span>
+        <div class="mbar"><div></div></div>
+        <div class="mmove" hidden><span class="q ellipsis"></span><button class="yes">Yes</button><button class="no">No</button></div>
+      </div>
+    </div>
+    <div class="card steam" id="home-steam" hidden></div>
+    <div class="bottom">
+      <div class="card tap wide" data-go="claude">
+        <span id="home-claude-mascot"></span>
+        <span id="home-claude-task" class="ellipsis"></span>
+        <span id="home-claude-detail" class="ellipsis muted"></span>
+      </div>
+      <div class="card tap mailchip" data-go="mail" id="home-mail" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>
+        <span id="home-mail-count"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="todo">
+    <header>
+      <h1>To-do</h1>
+      <span class="muted" id="todo-count"></span>
+      <button class="ghost" id="todo-clear">Clear done</button>
+    </header>
+    <div class="scroll" id="todo-list"></div>
+    <form id="todo-form">
+      <span id="todo-target" class="chip" hidden></span>
+      <input id="todo-input" placeholder="Add a task..." autocomplete="off">
+      <button type="submit">+</button>
+    </form>
+  </section>
+
+  <section class="page" id="schedule">
+    <header>
+      <button class="ghost" id="sched-prev">&lsaquo;</button>
+      <h1 id="sched-title"></h1>
+      <button class="ghost" id="sched-next">&rsaquo;</button>
+      <button class="ghost" id="sched-today">Today</button>
+      <span id="sched-sync" hidden>&#9888; not synced</span>
+      <div class="seg">
+        <button data-mode="week">Week</button>
+        <button data-mode="month">Month</button>
+      </div>
+    </header>
+    <div id="sched-grid"></div>
+    <div class="scroll" id="sched-agenda"></div>
+  </section>
+
+  <section class="page" id="claude">
+    <header>
+      <h1>Claude</h1>
+      <span class="badge" id="claude-state"></span>
+      <span class="muted ellipsis" id="claude-project"></span>
+      <span class="muted right" id="claude-updated"></span>
+    </header>
+    <div id="claude-sessions"></div>
+    <div class="claude-hero">
+      <span id="claude-mascot"></span>
+      <div class="claude-text">
+        <div class="claude-task" id="claude-task"></div>
+        <div class="claude-detail ellipsis" id="claude-detail"></div>
+      </div>
+    </div>
+    <div class="bar"><div id="claude-bar"></div></div>
+    <div class="scroll" id="claude-steps"></div>
+  </section>
+
+  <section class="page" id="system">
+    <header>
+      <h1>System</h1>
+      <span class="muted right" id="sys-host"></span>
+    </header>
+    <div id="sys-tiles"></div>
+    <div id="sys-facts"></div>
+  </section>
+
+  <section class="page" id="mail">
+    <header>
+      <h1>Mail</h1>
+      <span class="muted" id="mail-count"></span>
+      <span class="muted right" id="mail-updated"></span>
+      <button class="ghost" id="mail-refresh">Refresh</button>
+    </header>
+    <div id="mail-accounts"></div>
+    <div class="scroll" id="mail-list"></div>
+  </section>
+</main>
+<script src="saver.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

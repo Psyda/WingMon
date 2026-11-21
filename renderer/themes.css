@@ -1,0 +1,132 @@
+/* Each theme is a set of variables scoped to [data-theme], so a theme can be
+   applied to the whole page or to a single preview card. */
+/* Reset the optional extras first, so a theme preview nested inside another
+   theme does not inherit that theme's gradient, glow or font. */
+[data-theme] {
+  --bg-image: none;
+  --card-border: transparent;
+  --glow: none;
+  --text-glow: none;
+  --overlay: none;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --clock-weight: 600;
+}
+
+:root,
+[data-theme="ember"] {
+  --bg: #0e1013;
+  --bg-image: none;
+  --card: #181b20;
+  --card-border: transparent;
+  --line: #2a2f37;
+  --text: #eef0f3;
+  --muted: #8b93a1;
+  --accent: #e8a15b;
+  --on-accent: #0e1013;
+  --ok: #7fd1a6;
+  --warn: #f0c35e;
+  --err: #e2748a;
+  --info: #6ea8fe;
+  --radius: 10px;
+  --glow: none;
+  --text-glow: none;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --clock-font: var(--font);
+  --clock-weight: 600;
+  --overlay: none;
+}
+
+[data-theme="glacier"] {
+  --bg: #0a131f;
+  --bg-image: linear-gradient(160deg, #0a131f 0%, #0e2036 100%);
+  --card: #13233a;
+  --card-border: #1d3554;
+  --line: #213b5c;
+  --text: #e8f2ff;
+  --muted: #7f9abb;
+  --accent: #5cc8ff;
+  --on-accent: #06121f;
+  --ok: #6fe0c0;
+  --warn: #ffd479;
+  --err: #ff8fa3;
+  --info: #9db8ff;
+  --radius: 12px;
+  --glow: 0 0 6px rgba(92, 200, 255, .45);
+  --clock-weight: 300;
+}
+
+[data-theme="synthwave"] {
+  --bg: #170a2b;
+  --bg-image: linear-gradient(180deg, #170a2b 0%, #2a0e3f 60%, #4a1250 100%);
+  --card: rgba(255, 255, 255, .07);
+  --card-border: rgba(255, 79, 216, .35);
+  --line: rgba(255, 255, 255, .16);
+  --text: #f8ebff;
+  --muted: #b596d6;
+  --accent: #ff4fd8;
+  --on-accent: #1a0626;
+  --ok: #36e0ff;
+  --warn: #ffd166;
+  --err: #ff5c7a;
+  --info: #36e0ff;
+  --radius: 8px;
+  --glow: 0 0 8px rgba(255, 79, 216, .8);
+  --text-glow: 0 0 12px rgba(255, 79, 216, .65);
+  --clock-weight: 700;
+}
+
+[data-theme="terminal"] {
+  --bg: #040704;
+  --card: #081008;
+  --card-border: #1b3d1e;
+  --line: #1b3d1e;
+  --text: #8dff9a;
+  --muted: #45a352;
+  --accent: #c6ff4a;
+  --on-accent: #040704;
+  --ok: #8dff9a;
+  --warn: #ffe066;
+  --err: #ff6b5e;
+  --info: #5ee6d0;
+  --radius: 0px;
+  --glow: 0 0 6px rgba(198, 255, 74, .7);
+  --text-glow: 0 0 6px rgba(141, 255, 154, .55);
+  --font: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --clock-weight: 400;
+  --overlay: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, .28) 2px 3px);
+}
+
+[data-theme="oled"] {
+  --bg: #000;
+  --card: #000;
+  --card-border: #2b2b2b;
+  --line: #2b2b2b;
+  --text: #fff;
+  --muted: #7d7d7d;
+  --accent: #fff;
+  --on-accent: #000;
+  --ok: #4cd964;
+  --warn: #ffcc00;
+  --err: #ff453a;
+  --info: #64d2ff;
+  --radius: 6px;
+  --clock-weight: 200;
+}
+
+[data-theme="paper"] {
+  --bg: #efe9dd;
+  --card: #fbf8f1;
+  --card-border: #dcd3c1;
+  --line: #d9d0be;
+  --text: #2b2622;
+  --muted: #8a8172;
+  --accent: #c2542b;
+  --on-accent: #fffaf2;
+  --ok: #3f8f5f;
+  --warn: #c08a16;
+  --err: #c03a4e;
+  --info: #3a6fc0;
+  --radius: 10px;
+  --font: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --clock-weight: 400;
+}
