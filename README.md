@@ -130,8 +130,10 @@ All of these work from anywhere and can be changed in Settings.
 
 Everything WingMon stores is in the `data` folder next to the app, which is not part of the project:
 settings, to-dos, events, mail and calendar accounts, the watch link's token. Passwords and sign-in
-tokens in there are encrypted with Windows' own keystore, so they only work for your Windows account
-on this PC. Nothing is sent anywhere except to the services you connect.
+tokens in there are encrypted, with a key that Windows protects for your account and that lives in
+`%APPDATA%\wingmon`. So they only work for your Windows account on this PC: after moving `data` to
+another PC, or losing that folder, sign in to your mail, calendar and Spotify again. Nothing is sent
+anywhere except to the services you connect.
 
 ## Development
 
