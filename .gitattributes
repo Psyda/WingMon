@@ -1,0 +1,6 @@
+# Each launcher needs the line endings of the system that runs it.
+*.command text eol=lf
+*.sh      text eol=lf
+*.cmd     text eol=crlf
+*.png     binary
+*.gif     binary

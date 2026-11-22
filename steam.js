@@ -4,6 +4,7 @@
 // tails the log, reads the manifests of games that are updating, and reports
 // { active: [...], ready: [...] }. Everything here is read-only.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
 
@@ -84,6 +85,10 @@ function readManifest(file) {
 function findSteam() {
   return new Promise((resolve) => {
     const fallback = 'C:\\Program Files (x86)\\Steam';
+    if (process.platform === 'darwin') {
+      const dir = path.join(os.homedir(), 'Library', 'Application Support', 'Steam');
+      return resolve(fs.existsSync(dir) ? dir : null);
+    }
     if (process.platform !== 'win32') return resolve(null);
     execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'], { windowsHide: true }, (err, out) => {
       const m = !err && /SteamPath\s+REG_SZ\s+(.+)/.exec(out);

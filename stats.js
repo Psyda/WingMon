@@ -1,9 +1,10 @@
-// Live system stats: CPU and memory from Node, GPU from nvidia-smi,
-// network throughput from Windows performance counters. The two external
-// tools run once in streaming mode rather than being re-spawned every tick.
+// Live system stats: CPU and memory from Node, GPU from nvidia-smi (when there
+// is one), network throughput from Windows performance counters or, on macOS,
+// from netstat's byte counters. The Windows tools run once in streaming mode
+// rather than being re-spawned every tick.
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 
 function cpuTimes() {
   let idle = 0;
@@ -97,6 +98,41 @@ function start(onUpdate) {
     );
   }
 
+  let macTimer = null;
+  let macFree = null; // bytes macOS could hand out right now
+  if (process.platform === 'darwin') {
+    let lastBytes = null;
+    const poll = () => {
+      // os.freemem() counts only untouched memory on macOS, which makes it look full.
+      execFile('vm_stat', { timeout: 3000 }, (err, out) => {
+        if (err) return;
+        const page = Number((/page size of (\d+) bytes/.exec(out) || [])[1]) || 4096;
+        const pages = (name) => Number((new RegExp(`Pages ${name}:\\s+(\\d+)`).exec(out) || [])[1]) || 0;
+        macFree = (pages('free') + pages('inactive') + pages('speculative') + pages('purgeable')) * page;
+      });
+      // One line per network card, with the total bytes in and out since boot.
+      execFile('netstat', ['-ibn'], { timeout: 3000 }, (err, out) => {
+        if (err) return;
+        let rx = 0;
+        let tx = 0;
+        for (const line of String(out).split('\n')) {
+          if (!/^en\d/.test(line) || !line.includes('<Link#')) continue;
+          const cols = line.trim().split(/\s+/); // ... Ibytes Opkts Oerrs Obytes Coll
+          rx += Number(cols[cols.length - 5]) || 0;
+          tx += Number(cols[cols.length - 2]) || 0;
+        }
+        const at = Date.now();
+        if (lastBytes && at > lastBytes.at) {
+          const seconds = (at - lastBytes.at) / 1000;
+          net = { down: Math.max(0, rx - lastBytes.rx) / seconds, up: Math.max(0, tx - lastBytes.tx) / seconds };
+        }
+        lastBytes = { rx, tx, at };
+      });
+    };
+    macTimer = setInterval(poll, 2000);
+    poll();
+  }
+
   const timer = setInterval(() => {
     const now = cpuTimes();
     const idle = now.idle - last.idle;
@@ -107,7 +143,7 @@ function start(onUpdate) {
       cpu: total > 0 ? 1 - idle / total : 0,
       cpuTemp,
       cores: os.cpus().length,
-      memUsed: os.totalmem() - os.freemem(),
+      memUsed: os.totalmem() - (macFree === null ? os.freemem() : macFree),
       memTotal: os.totalmem(),
       uptime: os.uptime(),
       gpu,
@@ -117,6 +153,7 @@ function start(onUpdate) {
 
   return () => {
     clearInterval(timer);
+    clearInterval(macTimer);
     for (const c of children) {
       try {
         c.kill();

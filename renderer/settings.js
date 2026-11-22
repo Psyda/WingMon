@@ -216,6 +216,11 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- start with Windows ----------
 
+if (navigator.platform.startsWith('Mac')) {
+  // Same switches, named for what they are on a Mac.
+  document.querySelector('label[for=startup]').textContent = 'Start at login';
+  document.querySelector('label[for=showMedia]').textContent = 'Show what\'s playing (Spotify, Music)';
+}
 window.tiny.startup().then((on) => ($('#startup').checked = !!on));
 $('#startup').addEventListener('change', async (e) => {
   e.target.checked = !!(await window.tiny.setStartup(e.target.checked)); // show what Windows actually accepted

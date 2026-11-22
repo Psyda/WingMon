@@ -11,7 +11,8 @@ const watch = require('./watch');
 const spotify = require('./spotify');
 
 const ROOT = __dirname;
-const DATA = path.join(ROOT, 'data');
+// WINGMON_DATA_DIR points the app at another data folder (used for demo screenshots).
+const DATA = process.env.WINGMON_DATA_DIR || path.join(ROOT, 'data');
 const CLAUDE_DIR = path.join(DATA, 'claude');
 const PAGES = ['home', 'todo', 'schedule', 'claude', 'system', 'mail'];
 const PAGE_NAMES = { home: 'Home', todo: 'To-do', schedule: 'Schedule', claude: 'Claude', system: 'System', mail: 'Mail' };
@@ -340,10 +341,30 @@ function registerIpc() {
   ipcMain.handle('media:get', () => mediaState);
   // Start with Windows: only ever changed by the switch in the settings window.
   const loginItem = () => ({ path: process.execPath, args: app.isPackaged ? [] : [`"${ROOT}"`] });
-  ipcMain.handle('startup:get', () => app.getLoginItemSettings(loginItem()).openAtLogin);
+  // macOS cannot pass the project folder to a login item, so when run from source it uses a LaunchAgent.
+  const agent = path.join(app.getPath('home'), 'Library', 'LaunchAgents', 'com.wingmon.app.plist');
+  const viaAgent = process.platform === 'darwin' && !app.isPackaged;
+  const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  ipcMain.handle('startup:get', () => (viaAgent ? fs.existsSync(agent) : app.getLoginItemSettings(loginItem()).openAtLogin));
   ipcMain.handle('startup:set', (_e, on) => {
-    app.setLoginItemSettings({ ...loginItem(), openAtLogin: !!on });
-    return app.getLoginItemSettings(loginItem()).openAtLogin;
+    if (!viaAgent) {
+      app.setLoginItemSettings({ ...loginItem(), openAtLogin: !!on });
+      return app.getLoginItemSettings(loginItem()).openAtLogin;
+    }
+    if (on) {
+      fs.mkdirSync(path.dirname(agent), { recursive: true });
+      fs.writeFileSync(agent, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.wingmon.app</string>
+  <key>ProgramArguments</key><array><string>${xml(process.execPath)}</string><string>${xml(ROOT)}</string></array>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+`);
+    } else {
+      fs.rmSync(agent, { force: true });
+    }
+    return fs.existsSync(agent);
   });
   ipcMain.on('media:toggle', (_e, id) => toggleMedia(id));
   ipcMain.handle('watch:get', () => ({ ...watchLink.status(), advice: portAdvice(watchLink.status()) }));
@@ -571,7 +592,8 @@ function buildTrayMenu() {
 }
 
 function createTray() {
-  tray = new Tray(trayIcon());
+  // The macOS menu bar wants a much smaller icon than the Windows tray.
+  tray = new Tray(process.platform === 'darwin' ? trayIcon().resize({ width: 18, height: 18 }) : trayIcon());
   tray.setToolTip('WingMon');
   tray.on('click', openSettings);
   buildTrayMenu();
@@ -606,6 +628,8 @@ function createDashboard() {
   dash.webContents.on('did-finish-load', () => {
     // Re-apply bounds: on mixed-DPI setups the first placement can land scaled.
     if (target) dash.setBounds(target.bounds);
+    // macOS keeps windows below the menu bar; this covers the whole of the small display instead.
+    if (target && process.platform === 'darwin') dash.setSimpleFullScreen(true);
     fit();
     dash.showInactive();
     if (process.env.TINY_SHOT_DIR) captureAll(process.env.TINY_SHOT_DIR);
@@ -728,6 +752,54 @@ async function captureAll(dir) {
     }
     if (alive(settingsWin)) settingsWin.close();
   };
+
+  // README mode: every theme and page with made-up media, mail and voice, so nothing personal shows.
+  // Meant to be run with WINGMON_DATA_DIR pointing at a folder of sample data.
+  if (process.env.TINY_SHOT_ONLY === 'readme') {
+    await wait(4500);
+    const t = Date.now();
+    const song = { app: 'Spotify', title: 'Midnight City', artist: 'M83', playing: true, position: 83, duration: 243, updated: t };
+    const video = { app: 'Firefox', title: 'Building a tiny dashboard display from scratch', artist: 'Some Channel', playing: true, position: 412, duration: 1315, updated: t };
+    const inbox = {
+      accounts: [{ id: 'a', index: 0, label: 'Work', unread: 2, error: null }, { id: 'b', index: 1, label: 'Home', unread: 1, error: null }],
+      unread: 3,
+      messages: [
+        { uid: 1, account: 'a', accountIndex: 0, accountLabel: 'Work', from: 'Ana Li', subject: 'Invoice for November', date: new Date(t - 4 * 60000).toISOString() },
+        { uid: 2, account: 'b', accountIndex: 1, accountLabel: 'Home', from: 'Sam Rivera', subject: 'Lunch on Thursday?', date: new Date(t - 50 * 60000).toISOString() },
+        { uid: 3, account: 'a', accountIndex: 0, accountLabel: 'Work', from: 'Build Bot', subject: 'Nightly build passed with 2 warnings worth a look', date: new Date(t - 26 * 3600000).toISOString() },
+      ],
+    };
+    await js(`window.previewMedia(${JSON.stringify(song)}); window.previewMail(${JSON.stringify(inbox)}); window.go('home')`);
+    for (const theme of THEMES) {
+      await js(`document.documentElement.dataset.theme = ${JSON.stringify(theme.id)}`);
+      await wait(1100);
+      await shot(dash, `home-${theme.id}`);
+    }
+    await js(`document.documentElement.dataset.theme = ${JSON.stringify(THEMES[0].id)}`);
+    for (const p of PAGES) {
+      await js(`window.go(${JSON.stringify(p)})`);
+      await wait(600);
+      await shot(dash, `page-${p}`);
+    }
+    await js(`window.go('schedule'); document.querySelector('[data-mode=month]').click()`);
+    await wait(500);
+    await shot(dash, 'page-schedule-month');
+    await js(`document.querySelector('[data-mode=week]').click(); window.go('home'); window.previewMedia(${JSON.stringify({ ...song, also: video })}); window.previewSteam(${JSON.stringify({ active: [{ id: '1', name: 'Sample Game: Deluxe Edition', phase: 'Downloading', done: 41e9, total: 122e9, rate: 38e6 }], ready: [] })})`);
+    await wait(1300);
+    await shot(dash, 'home-busy');
+    await js(`window.previewSteam(null); window.previewVoice(${JSON.stringify({ status: 'listening', awake: true, hearing: true, live: 'add dinner with Sam to my calendar on Friday at seven' })})`);
+    await wait(800);
+    await shot(dash, 'home-voice');
+    await js(`window.tiny.voice().then(window.previewVoice)`);
+    for (const [mode, ms] of [['claude', 1800], ['stars', 1500], ['snake', 2800]]) {
+      await js(`window.previewSaver(${JSON.stringify(mode)})`);
+      await wait(ms);
+      await shot(dash, `saver-${mode}`);
+    }
+    await js(`document.dispatchEvent(new Event('pointerdown'))`);
+    console.log(`Screenshots written to ${dir}`);
+    return;
+  }
 
   // Quick mode: only what changed recently, without cycling themes on the display.
   if (process.env.TINY_SHOT_ONLY === 'quick') {
@@ -863,7 +935,8 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
     // No app menu: its built-in shortcuts (reload, zoom) would fight ours.
-    Menu.setApplicationMenu(null);
+    // (macOS needs its app and Edit menus, or Cmd+Q and copy / paste in the settings window stop working.)
+    Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
     const firstRun = !fs.existsSync(path.join(DATA, 'settings.json'));
     seedData();
     loadSettings();

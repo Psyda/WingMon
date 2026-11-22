@@ -1,12 +1,34 @@
+<p align="center">
+  <img src="docs/hero.png" alt="WingMon on a small desk display, with the matching watch face" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b7cd3">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-experimental-8b93a1">
+  <img alt="Electron" src="https://img.shields.io/badge/built%20with-Electron-47848f">
+  <a href="https://github.com/Psyda/WingMon-Watch"><img alt="WingMon Watch" src="https://img.shields.io/badge/watch%20face-WingMon%20Watch-e8a15b"></a>
+</p>
+
 # WingMon
 
 A dashboard for a tiny second screen on your desk: clock, to-dos, schedule, unread mail, what's
-playing, system load, and what Claude Code is working on. Runs on Windows.
+playing, system load, and what Claude Code is working on. Runs on Windows, and experimentally on macOS.
 
 There is a matching Wear OS watch face, **[WingMon Watch](https://github.com/Psyda/WingMon-Watch)**, in its own project. The two are separate:
 WingMon works fine without a watch, and the watch face gets everything it shows from WingMon.
 
+## Six themes
+
+<p align="center">
+  <img src="docs/themes.gif" alt="The home page cycling through the six themes" width="720">
+</p>
+
+Ember, Glacier, Synthwave, Terminal, OLED and Paper. Switch with a hotkey, from the tray, or in
+Settings; a paired watch follows along.
+
 ## What it shows
+
+![The to-do, schedule, Claude, system and mail pages](docs/pages.png)
 
 | Page | |
 | --- | --- |
@@ -17,16 +39,42 @@ WingMon works fine without a watch, and the watch face gets everything it shows 
 | System | CPU, GPU, memory and network in more detail |
 | Mail | Unread messages from your inboxes (read-only) |
 
-Six themes, a screensaver, global hotkeys, and optional voice commands.
+![Two players with a Steam download, voice commands, and a screensaver](docs/extras.png)
+
+Plus a screensaver, global hotkeys, and optional voice commands.
 
 ## Install
 
-You need Windows 10 or 11 and [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+### Windows
 
 1. Download this project (or `git clone` it).
 2. Double-click **`Start WingMon.cmd`**. The first run installs what it needs, then starts the app.
 
-From a terminal, the same thing is:
+### macOS (experimental)
+
+The macOS side was written without a Mac to try it on, so expect rough edges and please report them.
+
+1. Download this project (or `git clone` it).
+2. Double-click **`Start WingMon.command`**. If macOS refuses because the file came from the
+   internet, right-click it and choose **Open** the first time.
+3. macOS will ask for permission to control Spotify and Music (that is how WingMon reads what is
+   playing), and to use the keychain (where the key for saved sign-ins is kept).
+
+What differs on a Mac:
+
+| | Windows | macOS |
+| --- | --- | --- |
+| What's playing | Anything Windows knows about, browsers included | Spotify and Music only |
+| System page | CPU, memory, network, NVIDIA GPU, CPU temperature | CPU, memory and network |
+| Steam downloads | Yes | Yes |
+| Voice | Yes | Yes, with the venv made the macOS way (see below) |
+| Watch setup | `setup.cmd` in WingMon Watch | Not yet: the watch setup script is Windows-only |
+
+### Either system
+
+From a terminal, the launcher is the same as:
 
 ```
 npm install
@@ -34,8 +82,8 @@ npm start
 ```
 
 WingMon shows itself on the smallest non-primary display it finds, and runs in a normal window when
-there is only one screen. It lives in the system tray: click the icon for settings, right-click for
-the menu. To have it start with Windows, turn that on in Settings.
+there is only one screen. It lives in the system tray (the menu bar on a Mac): click the icon for
+settings, right-click for the menu. To have it start when you log in, turn that on in Settings.
 
 ### Picking the display
 
@@ -96,6 +144,8 @@ Voice runs entirely on this PC: a Python listener transcribes with Whisper, and 
 python -m venv .venv
 .venv\Scripts\python -m pip install -r voice\requirements.txt
 ```
+
+On macOS: `python3 -m venv .venv && .venv/bin/python -m pip install -r voice/requirements.txt`
 
 Then turn it on in Settings, where you also pick the microphone, wake word and model.
 

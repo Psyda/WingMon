@@ -187,7 +187,7 @@ function parseJson(text) {
 }
 
 function create({ root, dataDir, safeStorage, getSettings, themes, navigate, selectDate, setTheme, onState, onSound = () => {}, onLevel = () => {} }) {
-  const python = path.join(root, '.venv', 'Scripts', 'python.exe');
+  const python = process.platform === 'win32' ? path.join(root, '.venv', 'Scripts', 'python.exe') : path.join(root, '.venv', 'bin', 'python');
   const script = path.join(root, 'voice', 'listener.py');
   const secretFile = path.join(dataDir, 'voice-secret.json');
   const logFile = path.join(dataDir, 'voice-log.json');
