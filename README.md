@@ -17,6 +17,16 @@ playing, system load, and what Claude Code is working on. Runs on Windows, and e
 There is a matching Wear OS watch face, **[WingMon Watch](https://github.com/Psyda/WingMon-Watch)**, in its own project. The two are separate:
 WingMon works fine without a watch, and the watch face gets everything it shows from WingMon.
 
+## On the desk
+
+<p align="center">
+  <img src="docs/desk-clocks.jpg" alt="Close-up of the two clocks on the display: local time on top, Curitiba time under it, with a handwritten note pointing at it that reads Love you Laura" width="62%">
+  &nbsp;
+  <img src="docs/desk-device.jpg" alt="WingMon running on a small display behind a keyboard" width="28%">
+</p>
+
+<p align="center"><em>Two times at a glance: mine, and Laura's in Curitiba.</em></p>
+
 ## Six themes
 
 <p align="center">
