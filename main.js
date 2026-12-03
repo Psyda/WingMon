@@ -359,6 +359,8 @@ function bringToFront(win) {
   };
   setTimeout(grab, 120); // once the window is on screen
   setTimeout(grab, 600); // and again in case it was still loading
+  // A window that is only shown once its page is ready can appear later than both.
+  if (alive(win) && !win.isVisible()) win.once('show', () => setTimeout(grab, 120));
 }
 
 function deckKey(table, id) {
