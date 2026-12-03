@@ -3,7 +3,10 @@
 # the same data the volume flyout shows. Spotify and browsers (YouTube in
 # Firefox, Opera, Chrome...) all report to it, so no browser extension or
 # account access is needed. It only reads, except for one command it accepts on
-# its input: "toggle <app id>" presses play/pause for that player.
+# its input: "toggle <app id>" presses play/pause for that player, and "next" or
+# "prev <app id>" skips a track. One more command has nothing to do with media
+# and lives here only because this helper is always running: "focus <window
+# handle>" brings one of the app's own windows to the front (see below).
 #   -Once   print a single snapshot and exit (for testing)
 param([switch]$Once)
 
@@ -25,6 +28,36 @@ function Await($operation, [Type]$resultType) {
 
 $manager = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
 $propsType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]
+
+# Windows does not let a background program put its window in front of the one
+# being used, so a window opened from a Stream Deck key would appear without the
+# keyboard. Joining the input queue of the window in front for a moment is the
+# standard way to be allowed to; a tap of Alt is the fallback.
+Add-Type -Namespace WingMon -Name Front -MemberDefinition @'
+[DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr processId);
+[DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
+[DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+[DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hWnd);
+[DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+[DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+public static string Bring(long handle) {
+    IntPtr target = new IntPtr(handle);
+    IntPtr front = GetForegroundWindow();
+    if (front == target) return "already in front";
+    uint me = GetCurrentThreadId();
+    uint other = GetWindowThreadProcessId(front, IntPtr.Zero);
+    bool joined = other != 0 && other != me && AttachThreadInput(me, other, true);
+    BringWindowToTop(target);
+    SetForegroundWindow(target);
+    if (joined) AttachThreadInput(me, other, false);
+    if (GetForegroundWindow() == target) return "in front";
+    keybd_event(0x12, 0, 0, UIntPtr.Zero);       // Alt down
+    SetForegroundWindow(target);
+    keybd_event(0x12, 0, 2, UIntPtr.Zero);       // Alt up
+    return GetForegroundWindow() == target ? "in front (after Alt)" : "refused by Windows";
+}
+'@
 
 # Commands from the app arrive as lines on stdin. Read through our own reader:
 # the console's built-in one would block the whole loop while it waits.
@@ -71,11 +104,20 @@ while ($true) {
         $line = $pending.Result
         if ($null -eq $line) { exit } # the app closed our input: it is gone
         $pending = $stdin.ReadLineAsync()
-        if ($line -match '^toggle (.+)$') {
-            $want = $Matches[1].Trim()
+        if ($line -match '^focus (\d+)$') {
+            try { [Console]::Out.WriteLine('focus: ' + [WingMon.Front]::Bring([long]$Matches[1])) } catch { [Console]::Out.WriteLine('focus: failed') }
+            [Console]::Out.Flush()
+            continue
+        }
+        if ($line -match '^(toggle|next|prev) (.+)$') {
+            $verb = $Matches[1]
+            $want = $Matches[2].Trim()
             try {
                 foreach ($session in $manager.GetSessions()) {
-                    if ($session.SourceAppUserModelId -eq $want) { [void](Await ($session.TryTogglePlayPauseAsync()) ([bool])) }
+                    if ($session.SourceAppUserModelId -ne $want) { continue }
+                    if ($verb -eq 'next') { [void](Await ($session.TrySkipNextAsync()) ([bool])) }
+                    elseif ($verb -eq 'prev') { [void](Await ($session.TrySkipPreviousAsync()) ([bool])) }
+                    else { [void](Await ($session.TryTogglePlayPauseAsync()) ([bool])) }
                 }
             } catch { }
             Start-Sleep -Milliseconds 150 # let the player report its new state

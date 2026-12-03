@@ -78,6 +78,7 @@ function go(page) {
   }
   if (!PAGES.includes(page)) return;
   state.page = page;
+  window.tiny.at(page); // the Stream Deck buttons light up the page being shown
   $$('.page').forEach((p) => p.classList.toggle('active', p.id === page));
   $$('#rail button').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   render();

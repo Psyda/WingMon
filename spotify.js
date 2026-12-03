@@ -242,6 +242,16 @@ function create({ dataDir, safeStorage, openExternal, onChange }) {
     disconnect,
     remote,
     toggle,
+    // Next (dir 1) or previous (dir -1) track, wherever Spotify is playing.
+    async skip(dir) {
+      if (!playback) return;
+      try {
+        await api('POST', dir < 0 ? '/me/player/previous' : '/me/player/next');
+      } catch {
+        /* the next poll shows the real state */
+      }
+      setTimeout(poll, 500);
+    },
     handoff,
   };
 }

@@ -2,7 +2,7 @@
 <html lang="en" data-theme="ember">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>WingMon Settings</title>
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="settings.css">
@@ -310,6 +310,23 @@
       <span id="watch-port"></span>
       <span class="right"><button class="btn small" type="button" id="watch-check">Check again</button></span>
     </div>
+  </div>
+</section>
+
+<section>
+  <h2>Stream Deck</h2>
+  <p class="hint" id="deck-hint"></p>
+  <div class="row">
+    <button class="btn primary" type="button" id="deck-setup">Set up Stream Deck</button>
+    <button class="btn" type="button" id="deck-update" hidden>Update the buttons</button>
+    <button class="btn" type="button" id="deck-reset" hidden>Reset the WingMon page</button>
+    <span class="status wide" id="deck-state"></span>
+  </div>
+  <div id="deck-preview" hidden>
+    <p class="hint">The page of buttons WingMon sets up, as they look right now. Click one to press it; right-click to hold it.</p>
+    <div class="deck-grid" id="deck-grid"></div>
+    <p class="hint">More buttons, in the WingMon group of the Stream Deck software. Drag any of them onto a key.</p>
+    <div class="deck-grid extra" id="deck-more"></div>
   </div>
 </section>
 

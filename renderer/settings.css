@@ -190,6 +190,15 @@ label .status { margin-left: 8px; width: auto; }
 /* ---------- watch ---------- */
 .status.wide { width: auto; margin-left: 0; font-size: 13px; }
 
+/* Stream Deck preview: the keys at their real size */
+.deck-grid { display: grid; grid-template-columns: repeat(5, 72px); gap: 14px; padding: 16px; margin-bottom: 12px; width: max-content; background: #050607; border: 1px solid var(--line); border-radius: 14px; }
+.deck-grid.extra { grid-template-columns: repeat(6, 72px); background: none; border-style: dashed; }
+.deck-key { width: 72px; height: 72px; padding: 0; border: 0; border-radius: 10px; background: #111; cursor: pointer; overflow: hidden; }
+.deck-key img { display: block; width: 72px; height: 72px; }
+.deck-key:hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+.deck-key:active { transform: scale(.94); }
+.deck-key.on-deck { box-shadow: 0 0 0 1px var(--line); }
+
 /* ---------- setup guide ---------- */
 #setup-head[hidden], #setup-nav[hidden] { display: none; }
 .setup-count { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }

@@ -36,6 +36,8 @@ const PUBLIC_IP_SERVICE = 'https://api.ipify.org'; // answers with the caller's 
 const PUBLIC_IP_EVERY_MS = 10 * 60000;
 const MAX_WAIT_S = 25; // longest a snapshot request may be held open
 const MAX_AGE_MS = 5 * 60000; // requests older than this (by the watch's clock) are refused
+const LISTEN_RETRY_MS = 2000; // how often to try again when the port is not free yet
+const QUIET_MS = 3 * 60000; // a watch that has not called for this long is noted in the log when it returns
 const MAX_STRIKES = 20; // junk requests from one address before it is ignored...
 const STRIKE_WINDOW_MS = 10 * 60000; // ...for this long
 
@@ -219,7 +221,12 @@ const isPrivate = (address) => /^(::1|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0
 // 16-byte tag. The key comes from the shared token and is never sent. "req" /
 // "res" is bound into each message so a reply can never be replayed as a request.
 
-const keyFor = (token) => Buffer.from(crypto.hkdfSync('sha256', token, Buffer.alloc(0), 'wingmon-v1', 32));
+const keyFor = (token, label = 'wingmon-v1') => Buffer.from(crypto.hkdfSync('sha256', token, Buffer.alloc(0), label, 32));
+// Watch apps installed before the project was renamed make their key with the old
+// label. They hold the same token, so they are just as trusted: accept both, and
+// answer each watch with the key it used. (Refusing the old one cut a watch off
+// completely the day the PC side was renamed.)
+const OLDER_LABELS = ['todowatch-v1'];
 
 function seal(key, direction, value) {
   const iv = crypto.randomBytes(12);
@@ -271,8 +278,9 @@ function start({ dataDir, onChange = () => {}, ...sources }) {
     outsideSeenAt: 0, // last one that came in from outside the home network
   };
   const status = () => ({ ...state });
-  if (!cfg.enabled) return { stop() {}, status, check: async () => status() };
+  if (!cfg.enabled) return { stop() {}, status, check: async () => status(), poke() {} };
   const key = keyFor(cfg.token);
+  const keys = [key, ...OLDER_LABELS.map((label) => keyFor(cfg.token, label))];
   const seen = new Map(); // request id -> when it arrived, so a captured request cannot be sent again
 
   // ---------- away from home ----------
@@ -338,6 +346,13 @@ function start({ dataDir, onChange = () => {}, ...sources }) {
 
   // The snapshot, or just "unchanged" when the watch already has it. With wait,
   // holds the answer until something changes (or the time is up).
+  // A held request looks again the moment the app says something changed (poke),
+  // and a few times a second regardless, for changes nobody announces (files on disk).
+  const waiters = new Set();
+  const poke = () => {
+    for (const wake of waiters) wake();
+    waiters.clear();
+  };
   async function read({ since, wait: seconds }) {
     const until = Date.now() + Math.min(Math.max(Number(seconds) || 0, 0), MAX_WAIT_S) * 1000;
     for (;;) {
@@ -345,7 +360,9 @@ function start({ dataDir, onChange = () => {}, ...sources }) {
       const rev = revision(snap);
       if (rev !== since) return { rev, snapshot: snap, away: awayUrl };
       if (Date.now() >= until) return { rev, unchanged: true, away: awayUrl };
-      await wait(350);
+      let wake;
+      await Promise.race([wait(350), new Promise((resolve) => waiters.add((wake = resolve)))]);
+      waiters.delete(wake);
     }
   }
 
@@ -360,6 +377,15 @@ function start({ dataDir, onChange = () => {}, ...sources }) {
     return { ok: false, message: 'Unknown request' };
   }
 
+  // A paired watch being turned away is worth one line in the log (not one per
+  // request): silence here is what made a cut-off watch so hard to notice.
+  let refusedAt = 0;
+  const refused = (from, why) => {
+    if (!isPrivate(from) || Date.now() - refusedAt < QUIET_MS) return;
+    refusedAt = Date.now();
+    console.log(`Watch link: turned away a request from ${from.replace(/^::ffff:/, '')} on the home network (${why})`);
+  };
+
   const server = http.createServer(async (req, res) => {
     const reply = (code, body) => {
       res.writeHead(code, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', Connection: 'close' });
@@ -373,26 +399,41 @@ function start({ dataDir, onChange = () => {}, ...sources }) {
         return reply(404);
       }
       let request;
-      try {
-        request = open(key, 'req', await readBody(req));
-      } catch {
+      let used = null; // the key this watch speaks
+      const body = await readBody(req);
+      for (const candidate of keys) {
+        try {
+          request = open(candidate, 'req', body);
+          used = candidate;
+          break;
+        } catch {
+          /* not this key */
+        }
+      }
+      if (!used) {
         strike(from);
-        return reply(401); // not encrypted with our key: say nothing more
+        refused(from, 'not encrypted with our key');
+        return reply(401); // say nothing more
       }
       // Fresh and never seen before, or it is a replay.
       const now = Date.now();
       for (const [id, at] of seen) if (now - at > MAX_AGE_MS) seen.delete(id);
-      if (typeof request.id !== 'string' || Math.abs(now - request.at) > MAX_AGE_MS || seen.has(request.id)) return reply(401);
+      if (typeof request.id !== 'string' || Math.abs(now - request.at) > MAX_AGE_MS || seen.has(request.id)) {
+        if (!seen.has(request.id)) refused(from, `its clock is ${Math.round(Math.abs(now - request.at) / 60000)} min off this PC's`);
+        return reply(401);
+      }
       seen.set(request.id, now);
       if (request.op !== 'ping') {
         // Tell the tray when a watch first shows up, and when one first gets through from outside.
         const news = !state.watchSeenAt || (!isPrivate(from) && !state.outsideSeenAt);
+        // In the log, so a watch that has gone quiet (or come back) can be told from one that never called.
+        if (now - state.watchSeenAt > QUIET_MS) console.log(`Watch link: a watch is calling${state.watchSeenAt ? ` again after ${Math.round((now - state.watchSeenAt) / 60000)} min of silence` : ''} (${isPrivate(from) ? 'home network' : 'from outside'})`);
         state.watchSeenAt = now;
         if (!isPrivate(from)) state.outsideSeenAt = now;
         if (news) onChange();
       }
       // The reply names the request it answers, so an old reply cannot be passed off as new.
-      return reply(200, seal(key, 'res', { id: request.id, ...(await handle(request)) }));
+      return reply(200, seal(used, 'res', { id: request.id, ...(await handle(request)) }));
     } catch {
       return reply(400);
     }
@@ -402,15 +443,36 @@ function start({ dataDir, onChange = () => {}, ...sources }) {
   server.requestTimeout = 8000;
   server.keepAliveTimeout = 5000;
   server.maxConnections = 64;
-  server.on('error', (err) => console.log(`Watch link not started: ${err.message}`));
-  server.listen(cfg.port, cfg.host, () => console.log(`Watch link listening on ${cfg.host}:${cfg.port}${cfg.away ? ' (away access on)' : ''}`));
+  // The port can still be held for a few seconds by a copy of the app that has
+  // just been closed (a restart), or by another program. Keep trying: giving up
+  // here would leave the watch cut off until the next restart.
+  let stopped = false;
+  let retry = null;
+  let complained = false;
+  const listen = () => server.listen(cfg.port, cfg.host);
+  server.on('listening', () => {
+    complained = false;
+    console.log(`Watch link listening on ${cfg.host}:${cfg.port}${cfg.away ? ' (away access on)' : ''}`);
+  });
+  server.on('error', (err) => {
+    if (stopped || server.listening) return;
+    if (!complained) console.log(`Watch link cannot listen yet (${err.message}); trying again every ${LISTEN_RETRY_MS / 1000} s`);
+    complained = true;
+    clearTimeout(retry);
+    retry = setTimeout(listen, LISTEN_RETRY_MS);
+  });
+  listen();
   return {
     stop: () => {
+      stopped = true;
+      clearTimeout(retry);
       clearInterval(awayTimer);
+      poke();
       server.close();
     },
     status,
     check,
+    poke,
   };
 }
 

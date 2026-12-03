@@ -737,6 +737,90 @@ $('#watch-check').addEventListener('click', async () => {
 window.tiny.onWatch(renderWatch);
 window.tiny.watch().then(renderWatch);
 
+// ---------- Stream Deck ----------
+
+let deckFaces = {};
+let deckNow = null;
+
+function deckKeyButton(entry) {
+  const img = h('img', { alt: entry.name, 'data-face': entry.id });
+  if (deckFaces[entry.id]) img.src = deckFaces[entry.id];
+  return h('button', {
+    class: 'deck-key',
+    type: 'button',
+    title: `${entry.name}: ${entry.tip}`,
+    onclick: () => window.tiny.pressDeck(entry.id, false),
+    oncontextmenu: (e) => {
+      e.preventDefault();
+      if (entry.hold) window.tiny.pressDeck(entry.id, true);
+    },
+  }, img);
+}
+
+function renderDeck(d) {
+  const first = !deckNow;
+  deckNow = { ...deckNow, ...d };
+  if (d.faces) deckFaces = d.faces;
+  const s = deckNow;
+  const count = (s.shown || []).length;
+  $('#deck-hint').textContent = !s.supported
+    ? 'Stream Deck buttons are not available on this kind of computer.'
+    : !s.software
+      ? 'Buttons for an Elgato Stream Deck: pages, music, voice, themes and more, drawn in your theme with live information. Install the Stream Deck software from elgato.com/downloads first, then set it up here.'
+      : !s.installed
+        ? 'Buttons for your Stream Deck: pages, music, voice, themes and more, drawn in your theme with live information. Setting up adds WingMon to the Stream Deck software, puts a page of buttons on the deck, and restarts that software once.'
+        : 'WingMon is in the Stream Deck software. Rearrange, add or remove its buttons there like any others.';
+  $('#deck-setup').hidden = !s.supported || s.installed;
+  $('#deck-setup').disabled = !s.software || !!s.busy;
+  $('#deck-update').hidden = $('#deck-reset').hidden = !s.installed;
+  $('#deck-update').disabled = $('#deck-reset').disabled = !!s.busy;
+  if (s.busy) $('#deck-state').textContent = s.busy;
+  else if (s.error) $('#deck-state').textContent = s.error;
+  else if (!s.installed) $('#deck-state').textContent = '';
+  else $('#deck-state').textContent = s.connected ? `Connected · ${count} button${count === 1 ? '' : 's'} on the deck` : 'Waiting for the Stream Deck software';
+  if (!s.busy) $('#deck-state').className = `status wide ${s.error ? 'bad' : s.installed && s.connected ? 'ok' : 'off'}`;
+  $('#deck-preview').hidden = !s.supported;
+  if (first && s.catalog) {
+    const byId = Object.fromEntries(s.catalog.map((c) => [c.id, c]));
+    const placed = s.layout.flat();
+    $('#deck-grid').replaceChildren(...placed.map((id) => deckKeyButton(byId[id])));
+    $('#deck-more').replaceChildren(...s.catalog.filter((c) => !placed.includes(c.id)).map(deckKeyButton));
+  }
+}
+
+async function deckSetup(options, button, label) {
+  button.textContent = 'Working…';
+  const result = await window.tiny.setupDeck(options);
+  button.textContent = label;
+  renderDeck(await window.tiny.deck());
+  if (!result.ok) {
+    $('#deck-state').textContent = result.message || 'That did not work.';
+    $('#deck-state').className = 'status wide bad';
+  }
+}
+$('#deck-setup').addEventListener('click', (e) => deckSetup({ layout: true }, e.target, 'Set up Stream Deck'));
+$('#deck-update').addEventListener('click', (e) => deckSetup({ layout: false }, e.target, 'Update the buttons'));
+// Resetting replaces the WingMon page with the standard one, so ask twice.
+let deckResetArmed = 0;
+$('#deck-reset').addEventListener('click', (e) => {
+  if (Date.now() - deckResetArmed > 4000) {
+    deckResetArmed = Date.now();
+    e.target.textContent = 'Click again to reset';
+    setTimeout(() => {
+      if (e.target.textContent === 'Click again to reset') e.target.textContent = 'Reset the WingMon page';
+    }, 4000);
+    return;
+  }
+  deckResetArmed = 0;
+  deckSetup({ layout: true }, e.target, 'Reset the WingMon page');
+});
+window.tiny.onDeck(renderDeck);
+window.tiny.onDeckFaces((changed) => {
+  Object.assign(deckFaces, changed);
+  for (const img of document.querySelectorAll('[data-face]')) if (changed[img.dataset.face]) img.src = changed[img.dataset.face];
+});
+window.tiny.deck().then(renderDeck);
+
 // ---------- setup guide ----------
 // The same page, one section at a time. Every step can be skipped, and
 // everything in it can be changed later in the ordinary settings.

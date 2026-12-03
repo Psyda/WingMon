@@ -19,6 +19,18 @@ contextBridge.exposeInMainWorld('tiny', {
   go: (page) => ipcRenderer.send('nav:go', page),
   step: (dir) => ipcRenderer.send('nav:step', dir),
   onNav: on('nav:go'),
+  at: (page) => ipcRenderer.send('nav:at', page),
+
+  // Stream Deck: the hidden face-drawing window, and the settings window's section.
+  deckInfo: () => ipcRenderer.invoke('deck:info'),
+  onDeckInfo: on('deck:info'),
+  onDeckFlash: on('deck:flash'),
+  deckFaces: (changed) => ipcRenderer.send('deck:faces', changed),
+  deck: () => ipcRenderer.invoke('deck:get'),
+  setupDeck: (options) => ipcRenderer.invoke('deck:setup', options),
+  pressDeck: (id, hold) => ipcRenderer.send('deck:press', id, !!hold),
+  onDeck: on('deck:changed'),
+  onDeckFaces: on('deck:faces'),
 
   voice: () => ipcRenderer.invoke('voice:get'),
   voiceDevices: () => ipcRenderer.invoke('voice:devices'),

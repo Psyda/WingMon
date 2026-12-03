@@ -728,6 +728,11 @@ function create({ root, dataDir, safeStorage, getSettings, themes, navigate, sel
       push({ heard: '', result: null });
       setTimeout(() => push({}), ARM_MS + 100);
     },
+    // Lit = waiting for, or in the middle of, a command.
+    lit: () => Date.now() < armedUntil || awakeId !== null || acceptedId !== null,
+    cancelNow() {
+      if (Date.now() < armedUntil || awakeId !== null || acceptedId !== null) cancel(null);
+    },
     runText: (text) => run(String(text || '').trim(), 'typed'),
     setKey,
     publicState: () => ({ ...state, armed: Date.now() < armedUntil, awake: awakeId !== null, hasKey: hasKey(), installed: fs.existsSync(python), log }),

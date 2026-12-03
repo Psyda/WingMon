@@ -9,6 +9,7 @@ const media = require('./media');
 const calendar = require('./calendar');
 const watch = require('./watch');
 const spotify = require('./spotify');
+const deck = require('./deck');
 
 const ROOT = __dirname;
 // WINGMON_DATA_DIR points the app at another data folder (used for demo screenshots).
@@ -113,12 +114,19 @@ let stopSteam = () => {};
 let mediaState = null;
 let localMedia = null; // what Windows reports for this PC, before Spotify-elsewhere is merged in
 let spotifyLink = null;
-let mediaControl = { stop() {}, toggle() {} };
-let watchLink = { stop() {}, status: () => ({ enabled: false }), check: async () => ({ enabled: false }) };
+let mediaControl = { stop() {}, toggle() {}, skip() {}, focus() {} };
+let watchLink = { stop() {}, status: () => ({ enabled: false }), check: async () => ({ enabled: false }), poke() {} };
+let deckWin = null; // never shown: draws the Stream Deck button faces
+let deckLink = null;
+let currentPage = 'home'; // the page the display is showing, as it last told us
+let saverForcedAt = 0; // screensaver started from a Stream Deck key (0 = not)
 
 const alive = (w) => w && !w.isDestroyed();
+const WATCH_NEWS = new Set(['settings:changed', 'data:changed', 'media:update']);
 const broadcast = (channel, ...args) => {
-  for (const w of [dash, settingsWin, quickWin]) if (alive(w)) w.webContents.send(channel, ...args);
+  for (const w of [dash, settingsWin, quickWin, deckWin]) if (alive(w)) w.webContents.send(channel, ...args);
+  // Anything worth telling the windows may be worth telling a waiting watch, at once.
+  if (WATCH_NEWS.has(channel)) watchLink.poke();
 };
 
 // ---------- display detection ----------
@@ -267,6 +275,146 @@ const ACTIONS = {
 };
 PAGES.forEach((id, i) => (ACTIONS[`page${i + 1}`] = () => navigate(id)));
 
+// ---------- Stream Deck ----------
+// What each Stream Deck button does (deck.js lists the buttons; the faces are
+// drawn in renderer/deck-faces.js). A press is a short push; a hold is about
+// half a second, on the few buttons that have one.
+
+const deckInfo = () => ({ page: currentPage, saver: !!saverForcedAt });
+const pushDeckInfo = () => alive(deckWin) && deckWin.webContents.send('deck:info', deckInfo());
+const deckFlash = (id, icon, text) => alive(deckWin) && deckWin.webContents.send('deck:flash', { id, icon, text });
+const showPage = (id) => () => navigate(id === 'schedule' && currentPage === 'schedule' ? 'sched-toggle' : id);
+
+const DECK_PRESS = {
+  'prev-page': () => navigate('prev'),
+  'next-page': () => navigate('next'),
+  'media-toggle': () => mediaState && toggleMedia(mediaState.id),
+  'media-prev': () => skipMedia(-1),
+  'media-next': () => skipMedia(1),
+  voice: () => {
+    if (!settings.voice.enabled) return DECK_HOLD.voice(); // muted: a press turns it back on
+    if (voicer.lit()) voicer.cancelNow(); // already listening: a second press lets go
+    else voicer.arm();
+  },
+  quick: () => {
+    openQuickAdd();
+    bringToFront(quickWin);
+  },
+  theme: () => ACTIONS.theme(),
+  dimmer: () => ACTIONS.dimmer(),
+  brighter: () => ACTIONS.brighter(),
+  blank: () => ACTIONS.blank(),
+  saver: () => setSaverForced(!saverForcedAt),
+  'next-todo': () => navigate('todo'),
+  'next-event': () => {
+    const now = new Date();
+    const today = ymd(now);
+    const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const next = (readJson(path.join(DATA, 'events.json'), []) || [])
+      .filter((e) => e.date > today || (e.date === today && (e.end || e.start || '24:00') > hm))
+      .sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')))[0];
+    navigate('schedule');
+    if (next && alive(dash)) dash.webContents.send('sched:select', next.date);
+  },
+  settings: () => {
+    openSettings();
+    bringToFront(settingsWin);
+  },
+};
+PAGES.forEach((id) => (DECK_PRESS[id] = showPage(id)));
+
+const DECK_HOLD = {
+  voice: () => {
+    ACTIONS.voiceMute();
+    deckFlash('voice', settings.voice.enabled ? 'mic' : 'micOff', settings.voice.enabled ? 'mic on' : 'muted');
+  },
+  mail: () => {
+    mailer.refresh();
+    deckFlash('mail', 'mail', 'checking');
+  },
+  // Tick off the next to-do: its next open step if it has steps, else the to-do itself.
+  'next-todo': () => {
+    const file = path.join(DATA, 'todos.json');
+    const todos = readJson(file, []);
+    const next = todos.find((t) => !t.done);
+    if (!next) return;
+    const step = (next.children || []).find((k) => !k.done);
+    if (step) step.done = true;
+    else next.done = true;
+    writeJson(file, todos);
+    deckFlash('next-todo', 'check', 'done');
+  },
+};
+
+// A window opened from a Stream Deck key does not get the keyboard by itself:
+// Windows only hands it to programs the user has just clicked or typed in.
+function bringToFront(win) {
+  const grab = () => {
+    if (!alive(win)) return; // (not win.isFocused(): it says yes for a new window that Windows left behind)
+    if (process.platform === 'darwin') return app.focus({ steal: true });
+    if (process.platform !== 'win32') return win.focus();
+    const handle = win.getNativeWindowHandle();
+    mediaControl.focus(String(handle.length >= 8 ? handle.readBigUInt64LE(0) : handle.readUInt32LE(0)));
+  };
+  setTimeout(grab, 120); // once the window is on screen
+  setTimeout(grab, 600); // and again in case it was still loading
+}
+
+function deckKey(table, id) {
+  // Any key other than the screensaver's own wakes the display from it.
+  // (The screensaver's own key decides for itself, from the state it was showing.)
+  if (id !== 'saver') {
+    if (saverForcedAt) setSaverForced(false);
+    else saverTick();
+  }
+  if (Object.prototype.hasOwnProperty.call(table, id)) table[id]();
+}
+
+function setSaverForced(on) {
+  saverForcedAt = on ? Date.now() : 0;
+  pushDeckInfo();
+  saverTick();
+}
+
+// Screensaver: on when the PC has sat idle long enough, or while a Stream Deck
+// key has started it by hand. Touching the keyboard, the mouse or a Stream Deck
+// key ends it (Stream Deck keys do not count as PC activity to Windows).
+function saverTick() {
+  const s = settings.screensaver;
+  const idle = powerMonitor.getSystemIdleTime();
+  if (saverForcedAt && idle * 1000 < Date.now() - saverForcedAt - 1500) {
+    saverForcedAt = 0;
+    pushDeckInfo();
+  }
+  const sinceKey = deckLink ? (Date.now() - deckLink.lastKeyAt()) / 1000 : Infinity;
+  const quiet = Math.min(idle, sinceKey) >= Math.max(1, Number(s.minutes) || 10) * 60;
+  const on = !blank && (!!saverForcedAt || (s.mode !== 'off' && quiet));
+  if (alive(dash)) dash.webContents.send('saver:state', { on, mode: s.mode === 'off' ? 'claude' : s.mode });
+}
+
+function createDeckWindow() {
+  deckWin = new BrowserWindow({
+    width: 320,
+    height: 240,
+    show: false,
+    skipTaskbar: true,
+    webPreferences: { ...webPreferences, backgroundThrottling: false }, // it is always hidden, and must keep drawing
+  });
+  deckWin.loadFile(path.join(ROOT, 'renderer', 'deck.html'));
+}
+
+// The plugin's pictures, drawn by the hidden window and turned into PNG bytes.
+async function drawDeckImages() {
+  if (!alive(deckWin)) return {};
+  const drawn = await deckWin.webContents.executeJavaScript('window.deckAssets()');
+  return Object.fromEntries(Object.entries(drawn).map(([name, url]) => [name, Buffer.from(String(url).split(',')[1], 'base64')]));
+}
+
+const deckStatus = (withFaces) => {
+  const { faces, ...rest } = deckLink.status();
+  return withFaces ? { ...rest, faces } : rest;
+};
+
 // One file per Claude session, written by hooks/claude-status.js.
 function readClaudeSessions() {
   const out = [];
@@ -329,6 +477,25 @@ function registerIpc() {
   });
   ipcMain.on('nav:go', (_e, page) => navigate(page));
   ipcMain.on('nav:step', (_e, dir) => navigate(dir > 0 ? 'next' : 'prev'));
+  ipcMain.on('nav:at', (e, page) => {
+    if (!alive(dash) || e.sender !== dash.webContents || !PAGES.includes(page)) return;
+    currentPage = page;
+    pushDeckInfo();
+  });
+  ipcMain.handle('deck:info', () => deckInfo());
+  ipcMain.on('deck:faces', (e, changed) => {
+    if (!alive(deckWin) || e.sender !== deckWin.webContents) return; // only the face-drawing window may set faces
+    deckLink.setFaces(changed);
+    if (alive(settingsWin)) settingsWin.webContents.send('deck:faces', changed);
+  });
+  ipcMain.handle('deck:get', () => deckStatus(true));
+  ipcMain.handle('deck:setup', async (_e, options) => {
+    const result = await deckLink.setup(options || {});
+    console.log(`Stream Deck setup: ${JSON.stringify(result)}`);
+    return result;
+  });
+  // The settings window's preview: clicking a button there is a press on the deck.
+  ipcMain.on('deck:press', (_e, id, hold) => deckKey(hold ? DECK_HOLD : DECK_PRESS, String(id)));
   ipcMain.on('saver:preview', (_e, mode) => {
     if (alive(dash)) dash.webContents.send('saver:state', { on: true, preview: true, mode: SAVER_MODES.includes(mode) ? mode : 'random' });
   });
@@ -408,7 +575,10 @@ function registerIpc() {
     if (name === 'events' && calSync) calSync.localChanged();
   });
 
-  const claudeChanged = debounced(() => alive(dash) && dash.webContents.send('claude:changed'), 80);
+  const claudeChanged = debounced(() => {
+    watchLink.poke();
+    for (const w of [dash, deckWin]) if (alive(w)) w.webContents.send('claude:changed');
+  }, 80);
   fs.watch(CLAUDE_DIR, () => claudeChanged('all'));
 }
 
@@ -437,6 +607,13 @@ function publishMedia() {
 function toggleMedia(id) {
   if (id === spotify.REMOTE_ID) spotifyLink.toggle();
   else mediaControl.toggle(id);
+}
+
+// Next (1) or previous (-1) track in the player the display shows first.
+function skipMedia(dir) {
+  if (!mediaState) return;
+  if (mediaState.id === spotify.REMOTE_ID) spotifyLink.skip(dir);
+  else mediaControl.skip(mediaState.id, dir);
 }
 
 function connectSpotify() {
@@ -753,6 +930,27 @@ async function captureAll(dir) {
     if (alive(settingsWin)) settingsWin.close();
   };
 
+  // Stream Deck mode: the settings section with the live button faces, in a few themes.
+  if (process.env.TINY_SHOT_ONLY === 'deck') {
+    await wait(3500);
+    openSettings();
+    settingsWin.webContents.on('console-message', (_e, level, message) => level >= 2 && console.log(`settings console: ${message}`));
+    await wait(2000);
+    const mine = settings.theme;
+    for (const theme of [mine, 'synthwave', 'paper'].filter((t, i, all) => all.indexOf(t) === i)) {
+      updateSettings({ theme });
+      await wait(900);
+      await settingsWin.webContents.executeJavaScript(`document.querySelector('#deck-hint').scrollIntoView({ block: 'start' })`);
+      await wait(300);
+      await shot(settingsWin, `deck-${theme}`);
+    }
+    updateSettings({ theme: mine });
+    console.log(`deck status: ${JSON.stringify(deckStatus(false)).slice(0, 400)}`);
+    settingsWin.close();
+    console.log(`Screenshots written to ${dir}`);
+    return;
+  }
+
   // README mode: every theme and page with made-up media, mail and voice, so nothing personal shows.
   // Meant to be run with WINGMON_DATA_DIR pointing at a folder of sample data.
   if (process.env.TINY_SHOT_ONLY === 'readme') {
@@ -1012,15 +1210,27 @@ if (!app.requestSingleInstanceLock()) {
       publishMedia();
     });
     startWatchLink();
+    deckLink = deck.create({
+      dataDir: DATA,
+      onPress: (id) => deckKey(DECK_PRESS, id),
+      onHold: (id) => deckKey(DECK_HOLD, id),
+      onChange: () => alive(settingsWin) && settingsWin.webContents.send('deck:changed', deckStatus(false)),
+      drawImages: drawDeckImages,
+    });
+    deckLink.start();
+    createDeckWindow();
+    // Development: TINY_DECK_SETUP=1 installs the Stream Deck plugin and page at startup
+    // (the same thing the button in settings does); "plugin" leaves the pages alone.
+    if (process.env.TINY_DECK_SETUP) {
+      deckWin.webContents.once('did-finish-load', () =>
+        setTimeout(() => deckLink.setup({ layout: process.env.TINY_DECK_SETUP !== 'plugin' }).then((r) => console.log(`Stream Deck setup: ${JSON.stringify(r)}`)), 1500)
+      );
+    }
     // First start on this PC: walk through the setup guide once.
     if (firstRun) openSettings('setup');
 
-    // Screensaver: tell the display every few seconds whether the PC has sat idle long enough.
-    setInterval(() => {
-      const s = settings.screensaver;
-      const on = s.mode !== 'off' && !blank && powerMonitor.getSystemIdleTime() >= Math.max(1, Number(s.minutes) || 10) * 60;
-      if (alive(dash)) dash.webContents.send('saver:state', { on, mode: s.mode });
-    }, 5000);
+    // Screensaver: tell the display every few seconds whether it should be on.
+    setInterval(saverTick, 5000);
 
     // Follow the display if it is unplugged / replugged or rearranged.
     const relocate = () => {
@@ -1038,6 +1248,7 @@ if (!app.requestSingleInstanceLock()) {
     stopSteam();
     mediaControl.stop();
     watchLink.stop();
+    if (deckLink) deckLink.stop();
     if (spotifyLink) spotifyLink.stop();
     if (voicer) voicer.stop();
     if (mailer) mailer.stop();

@@ -169,6 +169,27 @@ At home the watch talks to this PC directly over your network. To use it **away 
 changed it) on your router to this PC. The tray menu and Settings say whether the port is open.
 Everything between the watch and the PC is encrypted, and only a paired watch can make a request.
 
+### Stream Deck
+
+With Elgato's Stream Deck software installed, open **Settings > Stream Deck** and click
+**Set up Stream Deck**. WingMon adds itself to that software as a plugin, puts a page of buttons at
+the front of the deck's profile, and restarts the software once. The buttons are drawn by WingMon,
+so they follow the theme and show live information: the time, open to-dos, the next event, what
+Claude is doing, unread mail, what is playing, processor load.
+
+| | |
+| --- | --- |
+| Home, To-do, Schedule, Claude, System, Mail | Show that page (Schedule again: week / month; hold Mail: check now) |
+| Back, Play / pause, Skip | The player the display shows first |
+| Voice | Press: give a command without the wake word (again: cancel). Hold: mute |
+| Add | Open the quick panel |
+| Theme, Dimmer, Brighter, Blank | The display's look and brightness |
+| Screensaver, Next to-do (hold: tick it off), Next event, Previous / Next page, Settings | More buttons, in the WingMon group of the Stream Deck software |
+
+Rearrange them in the Stream Deck software like any other buttons. While WingMon is not running
+they show plain icons and do nothing. The link between the two stays on this PC (127.0.0.1) and
+needs the token in `data/deck.json`.
+
 ## Hotkeys
 
 All of these work from anywhere and can be changed in Settings.

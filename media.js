@@ -117,12 +117,20 @@ function startMac(onUpdate) {
         tick();
       });
     },
+    skip(id, dir) {
+      const p = players.find((x) => x.app === id);
+      if (!p) return;
+      execFile('osascript', ['-e', `tell application "${p.app}" to ${dir < 0 ? 'previous' : 'next'} track`], { timeout: 4000 }, () => {
+        last = '';
+        tick();
+      });
+    },
   };
 }
 
 function start(onUpdate) {
   if (process.platform === 'darwin') return startMac(onUpdate);
-  if (process.platform !== 'win32') return { stop() {}, toggle() {} };
+  if (process.platform !== 'win32') return { stop() {}, toggle() {}, skip() {}, focus() {} };
   const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const script = path.join(__dirname, 'tools', 'media-sessions.ps1');
   let child = null;
@@ -144,6 +152,7 @@ function start(onUpdate) {
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim();
         buf = buf.slice(i + 1);
+        if (line.startsWith('focus: ')) console.log(`Window ${line}`); // how a bring-to-front request went
         if (!line.startsWith('[')) continue;
         try {
           const now = choose(JSON.parse(line));
@@ -175,6 +184,15 @@ function start(onUpdate) {
     toggle(id) {
       const clean = String(id || '').replace(/[\r\n]/g, '').slice(0, 300);
       if (clean && child && child.stdin.writable) child.stdin.write(`toggle ${clean}\n`);
+    },
+    // Bring one of this app's windows to the front, by its native handle (see the helper).
+    focus(handle) {
+      if (/^\d+$/.test(String(handle)) && child && child.stdin.writable) child.stdin.write(`focus ${handle}\n`);
+    },
+    // Next (dir 1) or previous (dir -1) track in that player.
+    skip(id, dir) {
+      const clean = String(id || '').replace(/[\r\n]/g, '').slice(0, 300);
+      if (clean && child && child.stdin.writable) child.stdin.write(`${dir < 0 ? 'prev' : 'next'} ${clean}\n`);
     },
   };
 }
