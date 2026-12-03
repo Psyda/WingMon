@@ -525,7 +525,7 @@ const mmss = (s) => {
 const mediaKey = (s) => s.id || s.app;
 // "Open on PC?" / "Open on phone?": which player is being asked about, and until when.
 let mediaAsk = null; // { key, until, note } - note replaces the question once answered
-const WHERE = { pc: 'PC', phone: 'phone' };
+const WHERE = { pc: platform.here, phone: 'phone' };
 function setMedia(now) {
   for (const s of now ? [now, now.also].filter(Boolean) : []) {
     const key = mediaKey(s);
@@ -722,7 +722,7 @@ function renderMail() {
 
   let body;
   if (!accounts.length) {
-    body = [h('div', { class: 'mail-empty' }, 'No email accounts yet. Open ', h('b', {}, 'Settings'), ' on your main screen (tray icon or Ctrl+Alt+D) and add Zoho or Gmail under Email.')];
+    body = [h('div', { class: 'mail-empty' }, 'No email accounts yet. Open ', h('b', {}, 'Settings'), ` on your main screen (${platform.trayIcon}${state.settings.hotkeys && state.settings.hotkeys.settings ? ` or ${platform.keys(state.settings.hotkeys.settings)}` : ''}) and add Zoho or Gmail under Email.`)];
   } else if (!messages.length) {
     body = [h('div', { class: 'mail-empty' }, accounts.every((a) => a.error) ? 'Could not check mail.' : accounts.some((a) => !a.updated) ? 'Checking mail…' : 'Inbox zero. Nothing unread.')];
   } else {

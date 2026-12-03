@@ -155,7 +155,7 @@ function create({ dataDir, safeStorage, openExternal, onChange }) {
           device = await find();
         }
       }
-      if (!device) return { ok: false, message: to === 'pc' ? 'Spotify is not running on this PC' : 'Phone not found. Open Spotify on it.' };
+      if (!device) return { ok: false, message: to === 'pc' ? 'Spotify is not running on this device' : 'Phone not found. Open Spotify on it.' };
       await api('PUT', '/me/player', { device_ids: [device.id], play: true });
       setTimeout(poll, 1200);
       return { ok: true, message: `Playing on ${device.name}` };
@@ -170,7 +170,7 @@ function create({ dataDir, safeStorage, openExternal, onChange }) {
   function connect() {
     if (signIn) return signIn;
     if (!cfg.clientId) return Promise.resolve({ ok: false, error: 'Add the Spotify Client ID to data/spotify.json first.' });
-    if (!safeStorage.isEncryptionAvailable()) return Promise.resolve({ ok: false, error: 'Secure storage is not available on this PC.' });
+    if (!safeStorage.isEncryptionAvailable()) return Promise.resolve({ ok: false, error: 'Secure storage is not available on this device.' });
     const verifier = crypto.randomBytes(48).toString('base64url');
     const state = crypto.randomBytes(12).toString('base64url');
     const authorize = `https://accounts.spotify.com/authorize?${new URLSearchParams({

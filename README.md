@@ -64,7 +64,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 
 ### macOS (experimental)
 
-The macOS side was written without a Mac to try it on, so expect rough edges and please report them.
+Tested on an Apple Silicon Mac (M4, macOS 26) with a 960×640 USB-C display. Some features still differ, see below.
 
 1. Download this project (or `git clone` it).
 2. Double-click **`Start WingMon.command`**. If macOS refuses because the file came from the
@@ -77,10 +77,11 @@ What differs on a Mac:
 | | Windows | macOS |
 | --- | --- | --- |
 | What's playing | Anything Windows knows about, browsers included | Spotify and Music only |
-| System page | CPU, memory, network, NVIDIA GPU, CPU temperature | CPU, memory and network |
+| System page | CPU, memory, network, NVIDIA GPU, CPU temperature | CPU, memory, network and Apple Silicon GPU (no temperatures) |
 | Steam downloads | Yes | Yes |
 | Voice | Yes | Yes, with the venv made the macOS way (see below) |
 | Watch setup | `setup.cmd` in WingMon Watch | Not yet: the watch setup script is Windows-only |
+| Quick panel keys | Ctrl+key | ⌘+key |
 
 ### Either system
 

@@ -585,7 +585,7 @@ function create({ dataDir, safeStorage, getMailLogin, mailAccounts, readEvents, 
       const deletable = todo.gone.filter((id) => !shadow[id].locked);
       const wiped = todo.gone.length > MAX_DELETES; // counts locked ones too: a real deletion never includes those
       if (wiped) {
-        notes.push(`${todo.gone.length} events disappeared from this PC at once. That looks like a mistake, so nothing was deleted online and they were put back.`);
+        notes.push(`${todo.gone.length} events disappeared from this device at once. That looks like a mistake, so nothing was deleted online and they were put back.`);
       } else {
         for (const id of deletable) {
           await pushDelete(ctx, shadow[id]);
@@ -691,7 +691,7 @@ function create({ dataDir, safeStorage, getMailLogin, mailAccounts, readEvents, 
   // Sign in, find the calendars, and from then on mirror them.
   async function connect(input) {
     try {
-      if (!safeStorage.isEncryptionAvailable() && !input.mailAccount) return { ok: false, error: 'Secure password storage is not available on this PC.' };
+      if (!safeStorage.isEncryptionAvailable() && !input.mailAccount) return { ok: false, error: 'Secure password storage is not available on this device.' };
       const preset = SERVERS[input.provider] || SERVERS.zoho;
       const server = String(preset.url || input.server || '').trim().replace(/\/+$/, '');
       if (!/^https?:\/\//i.test(server)) return { ok: false, error: 'Enter the calendar server address, starting with https://' };
