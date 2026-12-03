@@ -11,6 +11,7 @@ const watch = require('./watch');
 const spotify = require('./spotify');
 
 const ROOT = __dirname;
+const platform = require('./platform');
 // WINGMON_DATA_DIR points the app at another data folder (used for demo screenshots).
 const DATA = process.env.WINGMON_DATA_DIR || path.join(ROOT, 'data');
 const CLAUDE_DIR = path.join(DATA, 'claude');
@@ -311,6 +312,7 @@ function debounced(fn, ms) {
 }
 
 function registerIpc() {
+  ipcMain.on('platform:text', (e) => (e.returnValue = platform));
   ipcMain.handle('data:load', (_e, name) => (FILES.includes(name) ? readJson(path.join(DATA, `${name}.json`), null) : null));
   ipcMain.handle('data:save', (e, name, value) => {
     if (!FILES.includes(name)) return false;
@@ -482,7 +484,7 @@ function setWatchAway(on) {
 // One line for the tray and the settings window about that forwarded port.
 function portAdvice(w) {
   if (w.outsideSeenAt || w.reach === 'open') return `Port ${w.outsidePort} is open: the watch can reach WingMon away from home`;
-  return `Forward port ${w.outsidePort} on your router to this PC${w.lan ? ` (${w.lan})` : ''}`;
+  return `Forward port ${w.outsidePort} on your router to this device${w.lan ? ` (${w.lan})` : ''}`;
 }
 
 function watchMenu() {
@@ -645,13 +647,24 @@ function createDashboard() {
   );
 }
 
+// macOS 14+ ignores focus requests while another app is active, so pin the window on top briefly.
+function raise(win) {
+  if (!alive(win)) return;
+  if (win.isMinimized()) win.restore();
+  if (process.platform === 'darwin') {
+    win.setAlwaysOnTop(true, 'floating');
+    app.focus({ steal: true });
+  }
+  win.show();
+  win.focus();
+  if (process.platform === 'darwin') setTimeout(() => alive(win) && win.setAlwaysOnTop(false), 400);
+}
+
 // mode 'setup' opens the settings window as the step-by-step setup guide.
 function openSettings(mode) {
   const page = [path.join(ROOT, 'renderer', 'settings.html'), mode === 'setup' ? { hash: 'setup' } : {}];
   if (alive(settingsWin)) {
-    if (settingsWin.isMinimized()) settingsWin.restore();
-    settingsWin.show();
-    settingsWin.focus();
+    raise(settingsWin);
     if (mode === 'setup') settingsWin.loadFile(...page);
     return;
   }
@@ -667,15 +680,17 @@ function openSettings(mode) {
     icon: trayIcon(),
     backgroundColor: '#0e1013',
     autoHideMenuBar: true,
+    show: false,
     webPreferences,
   });
   settingsWin.setMenuBarVisibility(false);
+  settingsWin.once('ready-to-show', () => raise(settingsWin));
   settingsWin.loadFile(...page);
 }
 
 function openQuickAdd() {
   if (alive(quickWin)) {
-    quickWin.focus();
+    raise(quickWin);
     return;
   }
   const area = screen.getPrimaryDisplay().workArea;
@@ -692,6 +707,8 @@ function openQuickAdd() {
     transparent: true,
     webPreferences,
   });
+  // Typing goes into the panel, and losing focus closes it.
+  quickWin.once('ready-to-show', () => process.platform === 'darwin' && app.focus({ steal: true }));
   quickWin.loadFile(path.join(ROOT, 'renderer', 'quickadd.html'));
   quickWin.on('blur', () => alive(quickWin) && quickWin.close());
 }
@@ -919,6 +936,22 @@ async function captureAll(dir) {
   console.log(`Screenshots written to ${dir}`);
 }
 
+// Without labels macOS shows the package name, "wingmon".
+function macAppMenu() {
+  return {
+    role: 'appMenu',
+    submenu: [
+      { role: 'about', label: 'About WingMon' },
+      { type: 'separator' },
+      { role: 'hide', label: 'Hide WingMon' },
+      { role: 'hideOthers' },
+      { role: 'unhide' },
+      { type: 'separator' },
+      { role: 'quit', label: 'Quit WingMon' },
+    ],
+  };
+}
+
 // The display plays its chimes without anyone clicking on it first.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -936,7 +969,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     // No app menu: its built-in shortcuts (reload, zoom) would fight ours.
     // (macOS needs its app and Edit menus, or Cmd+Q and copy / paste in the settings window stop working.)
-    Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
+    Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([macAppMenu(), { role: 'editMenu' }]) : null);
     const firstRun = !fs.existsSync(path.join(DATA, 'settings.json'));
     seedData();
     loadSettings();

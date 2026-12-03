@@ -128,7 +128,28 @@ function start(onUpdate) {
         }
         lastBytes = { rx, tx, at };
       });
+      // Apple Silicon GPU, from ioreg (no admin rights needed).
+      execFile('ioreg', ['-r', '-c', 'IOAccelerator', '-d', '1'], { timeout: 3000 }, (err, out) => {
+        if (err) return;
+        const num = (key) => Number((new RegExp(`"${key}"\\s*=\\s*(\\d+)`).exec(out) || [])[1]);
+        const load = num('Device Utilization %');
+        if (Number.isNaN(load)) return;
+        const MB = 1024 * 1024;
+        gpu = {
+          load: load / 100,
+          memUsed: Math.round((num('In use system memory') || 0) / MB),
+          memTotal: Math.round(os.totalmem() / MB), // unified memory
+          temp: null,
+          power: NaN,
+          fan: NaN,
+          name: gpuName,
+        };
+      });
     };
+    let gpuName = 'Apple GPU';
+    execFile('sysctl', ['-n', 'machdep.cpu.brand_string'], { timeout: 3000 }, (err, out) => {
+      if (!err && String(out).trim()) gpuName = `${String(out).trim()} GPU`;
+    });
     macTimer = setInterval(poll, 2000);
     poll();
   }

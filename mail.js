@@ -170,7 +170,7 @@ function create({ dataDir, safeStorage, onChange, getIntervalMinutes }) {
   }
 
   function saveAccount(input) {
-    if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Secure password storage is not available on this PC.' };
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Secure password storage is not available on this device.' };
     const existing = accounts.find((a) => a.id === input.id);
     if (!existing && !input.password) return { ok: false, error: 'Enter the app password.' };
     if (!input.host || !input.user) return { ok: false, error: 'Enter the email address and server.' };

@@ -21,9 +21,9 @@
 
   <div class="row" id="tweaks">
     <div class="group" title="Brightness">
-      <button data-action="dimmer" title="Dimmer (Ctrl+-)">&minus;</button>
+      <button data-action="dimmer" title="Dimmer" data-keys="CmdOrCtrl+-">&minus;</button>
       <span id="brightness"></span>
-      <button data-action="brighter" title="Brighter (Ctrl+=)">+</button>
+      <button data-action="brighter" title="Brighter" data-keys="CmdOrCtrl+=">+</button>
     </div>
     <button class="pill" id="blank" data-action="blank"><span>Blank</span><kbd>B</kbd></button>
     <button class="pill" id="rotate" data-action="rotate"><span></span><kbd>R</kbd></button>
@@ -32,7 +32,7 @@
     <button class="pill" data-action="schedMode"><span>Week/Month</span><kbd>M</kbd></button>
     <button class="pill" data-action="settings" data-close><span>Settings</span><kbd>,</kbd></button>
   </div>
-  <div class="foot">Hold <kbd>Ctrl</kbd> with the key shown &middot; <kbd>Ctrl</kbd>+<kbd>1</kbd>&ndash;<kbd>5</kbd> pages &middot; <kbd>Ctrl</kbd>+<kbd>T</kbd> next theme</div>
+  <div class="foot">Hold <kbd data-word="quickModifierName">Ctrl</kbd> with the key shown &middot; <kbd data-word="quickModifierName">Ctrl</kbd>+<kbd>1</kbd>&ndash;<kbd>5</kbd> pages &middot; <kbd data-word="quickModifierName">Ctrl</kbd>+<kbd>T</kbd> next theme</div>
 </div>
 <script src="quickadd.js"></script>
 </body>

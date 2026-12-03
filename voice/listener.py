@@ -159,7 +159,7 @@ def main():
             if wasapi or matches:
                 device = (wasapi or matches)[0]
             else:
-                emit(type="error", message=f"Microphone not found: {args.device}. Using the Windows default.")
+                emit(type="error", message=f"Microphone not found: {args.device}. Using the system default.")
     blocks = queue.Queue()
 
     def on_audio(indata, frames, when, status):

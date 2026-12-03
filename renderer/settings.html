@@ -38,7 +38,7 @@
       <option value="300">Every 5 minutes</option>
     </select>
   </div>
-  <div class="field"><label for="showMedia">Show what's playing (Spotify, YouTube in a browser)</label><input type="checkbox" class="switch" id="showMedia"></div>
+  <div class="field"><label for="showMedia" data-word="showMedia">Show what's playing (Spotify, YouTube in a browser)</label><input type="checkbox" class="switch" id="showMedia"></div>
   <div class="field">
     <label for="brightness">Brightness</label>
     <select id="brightness">
@@ -62,7 +62,7 @@
 <section>
   <h2>Screensaver</h2>
   <div class="field">
-    <label for="saver-mode">When the PC is left idle, show</label>
+    <label for="saver-mode">When the computer is left idle, show</label>
     <span class="right">
       <button class="btn small" type="button" id="saver-preview">Preview on the display</button>
       <select id="saver-mode">
@@ -195,7 +195,7 @@
 
 <section>
   <h2>Voice</h2>
-  <p class="hint">Say the wake word, then what you want: "<span id="voice-example">hey</span>, add to my calendar that I have a dentist appointment on the 22nd at 11:30". Stutters and restarts are fine. Speech is recognised on this PC; audio is never saved.</p>
+  <p class="hint">Say the wake word, then what you want: "<span id="voice-example">hey</span>, add to my calendar that I have a dentist appointment on the 22nd at 11:30". Stutters and restarts are fine. Speech is recognised on this device; audio is never saved.</p>
   <div class="field"><label for="voice-enabled">Listen for voice commands <span class="status" id="voice-status"></span></label><input type="checkbox" class="switch" id="voice-enabled"></div>
   <div class="field">
     <label for="voice-wake">Wake word</label>
@@ -237,7 +237,7 @@
   <div class="field">
     <label for="voice-provider">Understanding</label>
     <select id="voice-provider">
-      <option value="ollama">Ollama (on this PC, private)</option>
+      <option value="ollama">Ollama (on this computer, private)</option>
       <option value="openrouter">OpenRouter (cloud)</option>
     </select>
   </div>
@@ -275,7 +275,7 @@
     </select>
   </div>
   <div class="field"><label for="alwaysOnTop">Keep display window on top</label><input type="checkbox" class="switch" id="alwaysOnTop"></div>
-  <div class="field"><label for="startup">Start with Windows</label><input type="checkbox" class="switch" id="startup"></div>
+  <div class="field"><label for="startup" data-word="startup">Start with Windows</label><input type="checkbox" class="switch" id="startup"></div>
 </section>
 
 <section data-setup="clock2">
