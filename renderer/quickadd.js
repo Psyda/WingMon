@@ -60,7 +60,7 @@ $('#form').addEventListener('submit', (e) => {
   window.tiny.closeQuickAdd();
 });
 
-// Ctrl+key shortcuts, so plain typing always goes into the to-do box.
+// Ctrl+key shortcuts (⌘+key on a Mac), so plain typing always goes into the to-do box.
 const KEYS = {
   t: ['theme'],
   b: ['blank'],
@@ -80,7 +80,7 @@ document.addEventListener('keydown', (e) => {
     window.tiny.closeQuickAdd();
     return;
   }
-  if (!e.ctrlKey || e.altKey) return;
+  if (!e[platform.quickModifier] || e.altKey) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (key >= '1' && key <= '9' && payload && payload.pages[Number(key) - 1]) {
     e.preventDefault();

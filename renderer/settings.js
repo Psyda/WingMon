@@ -64,7 +64,7 @@ function hotkeyRow([name, label]) {
           recording = isRec ? null : name;
           render();
         },
-      }, isRec ? 'Press keys…' : accel || 'None'),
+      }, isRec ? 'Press keys…' : platform.keys(accel) || 'None'),
       h('span', { class: `status ${cls}` }, text)));
 }
 
@@ -214,16 +214,11 @@ document.addEventListener('keydown', (e) => {
   set({ hotkeys: { [name]: accel } });
 });
 
-// ---------- start with Windows ----------
+// ---------- start with Windows / at login ----------
 
-if (navigator.platform.startsWith('Mac')) {
-  // Same switches, named for what they are on a Mac.
-  document.querySelector('label[for=startup]').textContent = 'Start at login';
-  document.querySelector('label[for=showMedia]').textContent = 'Show what\'s playing (Spotify, Music)';
-}
 window.tiny.startup().then((on) => ($('#startup').checked = !!on));
 $('#startup').addEventListener('change', async (e) => {
-  e.target.checked = !!(await window.tiny.setStartup(e.target.checked)); // show what Windows actually accepted
+  e.target.checked = !!(await window.tiny.setStartup(e.target.checked)); // show what the OS actually accepted
 });
 
 // ---------- calendar ----------
@@ -369,7 +364,7 @@ function applyCalForm() {
         ? h('li', {}, zoho ? 'Use your Zoho email address and an app password (Zoho Accounts → Security → App Passwords), not your normal password.' : 'Use the address and app password your calendar provider gives you for CalDAV.')
         : h('li', {}, 'This signs in with the app password already saved for that email account. Nothing needs typing.'),
       zoho && h('li', {}, 'If a calendar is missing afterwards, switch it on in Zoho Calendar under Settings → Calendar → Synchronize → CalDAV.'),
-      h('li', {}, 'Connecting makes the online calendar the source: events that exist only on this PC are set aside in a backup file, not uploaded.')),
+      h('li', {}, 'Connecting makes the online calendar the source: events that exist only on this device are set aside in a backup file, not uploaded.')),
     ...(zoho && own ? [h('button', { class: 'link', type: 'button', onclick: () => window.tiny.openHelp('zoho') }, 'Open Zoho app passwords in your browser')] : [])
   );
 }
@@ -381,7 +376,7 @@ function renderCalendar() {
   efield('clear').hidden = c.connected; // wiping the list would mean wiping the online calendar
   cfield('hint').textContent = c.connected
     ? 'Events come from your online calendar. Whatever you add, change or delete here, on the display or by voice is sent there as well. Repeating, multi-day and read-only events can only be changed online.'
-    : 'Events are stored on this PC only (data/events.json). Connect an online calendar to keep them in step with your phone and browser.';
+    : 'Events are stored on this device only (data/events.json). Connect an online calendar to keep them in step with your phone and browser.';
 
   if (!c.connected) {
     const sources = [...c.mailAccounts.map((a) => [a.id, `Saved sign-in for ${a.label} (${a.user})`]), ['own', 'An email address and app password']];
@@ -578,7 +573,7 @@ async function loadMailState(first) {
     field('provider').replaceChildren(...Object.entries(mailState.providers).map(([id, p]) => h('option', { value: id }, p.name)));
     field('provider').value = 'zohopro';
     applyProvider();
-    if (!mailState.canStore) showResult('Secure password storage is unavailable on this PC, so accounts cannot be saved.', 'bad');
+    if (!mailState.canStore) showResult('Secure password storage is unavailable on this device, so accounts cannot be saved.', 'bad');
   }
   renderMail();
 }
@@ -700,7 +695,7 @@ vfield('test-form').addEventListener('submit', async (e) => {
 
 window.tiny.voiceDevices().then((devices) => {
   vfield('device').replaceChildren(
-    h('option', { value: '' }, 'Windows default microphone'),
+    h('option', { value: '' }, platform.defaultMic),
     ...devices.map((d) => h('option', { value: d.name }, d.name))
   );
   if (payload) renderVoiceSettings(payload.settings);
@@ -716,8 +711,8 @@ window.tiny.getSettings().then(apply);
 function renderWatch(w) {
   $('#watch-on').hidden = !w.enabled;
   $('#watch-hint').textContent = w.enabled
-    ? (w.watchSeenAt ? 'A watch is connected to this PC.' : 'The watch link is on. No watch has connected since WingMon started.')
-    : 'No watch is set up. To add one, get WingMon Watch (github.com/Psyda/WingMon-Watch) and run its setup: it installs the watch face and pairs it with this PC.';
+    ? (w.watchSeenAt ? 'A watch is connected to this device.' : 'The watch link is on. No watch has connected since WingMon started.')
+    : 'No watch is set up. To add one, get WingMon Watch (github.com/Psyda/WingMon-Watch) and run its setup: it installs the watch face and pairs it with this device.';
   if (!w.enabled) return;
   $('#watch-away').checked = !!w.away;
   $('#watch-seen').textContent = w.outsideSeenAt ? 'working from outside' : '';
@@ -726,7 +721,7 @@ function renderWatch(w) {
   const open = w.outsideSeenAt || w.reach === 'open';
   $('#watch-port').textContent = open
     ? w.advice
-    : `You need to forward port ${w.outsidePort} on your router to this PC${w.lan ? ` (${w.lan})` : ''}, so your phone and watch can reach WingMon away from home.`;
+    : `You need to forward port ${w.outsidePort} on your router to this device${w.lan ? ` (${w.lan})` : ''}, so your phone and watch can reach WingMon away from home.`;
   $('#watch-port').className = open ? 'status ok wide' : 'status bad wide';
 }
 $('#watch-away').addEventListener('change', async (e) => renderWatch(await window.tiny.setWatchAway(e.target.checked)));
@@ -828,7 +823,7 @@ window.tiny.deck().then(renderDeck);
 const SETUP = [
   ['theme', 'Pick a look', 'Choose a theme. It changes on the display as you click, and a paired watch follows it.'],
   ['mail', 'Add an email account?', 'Shows unread mail on the display. Gmail, Zoho, Yahoo, iCloud, Fastmail or any IMAP server; you can add more than one.'],
-  ['calendar', 'Choose a calendar', 'Connect Zoho Calendar or any CalDAV server to keep the schedule in sync, or skip this and keep events on this PC only. Google Calendar is not supported yet.'],
+  ['calendar', 'Choose a calendar', 'Connect Zoho Calendar or any CalDAV server to keep the schedule in sync, or skip this and keep events on this device only. Google Calendar is not supported yet.'],
   ['clock2', 'Second timezone clock for a loved one? \u{1F440}', 'Their time, right under yours. Turn on romance mode for a beating heart.'],
   ['watch', 'Got a Wear OS watch?', 'WingMon has a matching watch face that shows all this on your wrist.'],
 ];

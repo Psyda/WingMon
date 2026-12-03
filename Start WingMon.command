@@ -9,9 +9,12 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -x node_modules/.bin/electron ]; then
+# npm can install the electron package without its binary.
+if [ ! -d node_modules/electron/dist/Electron.app ]; then
   echo "First run: installing, this takes a minute..."
-  if ! npm install; then
+  npm install
+  [ -d node_modules/electron/dist/Electron.app ] || node node_modules/electron/install.js
+  if [ ! -d node_modules/electron/dist/Electron.app ]; then
     echo "Install failed. See the messages above."
     printf "Press Return to close."
     read -r _

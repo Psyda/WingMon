@@ -1,5 +1,24 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+const text = ipcRenderer.sendSync('platform:text');
+
+// "Ctrl+Alt+Right" on Windows, "⌃⌥→" on a Mac.
+function keys(accel) {
+  if (!accel) return accel;
+  const s = String(accel);
+  const plus = s.endsWith('++'); // the key itself is "+"
+  const parts = (plus ? s.slice(0, -2) : s).split('+');
+  const key = plus ? '+' : parts.pop();
+  return parts.map((p) => text.modifiers[p] || `${p}+`).join('') + (text.keys[key] || key);
+}
+
+contextBridge.exposeInMainWorld('platform', { ...text, keys });
+
+window.addEventListener('DOMContentLoaded', () => {
+  for (const el of document.querySelectorAll('[data-word]')) el.textContent = text[el.dataset.word];
+  for (const el of document.querySelectorAll('[data-keys]')) el.title = `${el.title} (${keys(el.dataset.keys)})`;
+});
+
 const on = (channel) => (fn) => ipcRenderer.on(channel, (_e, ...args) => fn(...args));
 
 contextBridge.exposeInMainWorld('tiny', {
